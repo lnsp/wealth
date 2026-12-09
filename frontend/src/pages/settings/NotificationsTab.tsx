@@ -79,8 +79,7 @@ function ReportDetail({ report, onClose }: { report: WealthReportDetail; onClose
         <p>{plural(d.new_transactions ?? 0, 'transaction')} in the period</p>
         {(d.warnings ?? []).map((w, i) => <p key={i} className="text-ink-muted">{w}</p>)}
         <p className="text-ink-muted">
-          Figures are recalculated from the current net worth history each time a report is opened.
-          Foreign dividends use the exchange rate of the payment date.
+          Recalculated live from current history; foreign dividends use payment-date FX.
         </p>
       </div>
     </div>
@@ -154,7 +153,7 @@ function ReportsSection() {
   return (
     <Section
       title="Wealth Reports"
-      subtitle="A monthly and yearly summary of net worth, dividends and holdings, generated automatically."
+      subtitle="Monthly and annual summaries, generated automatically."
       first
       actions={reports.length > 0 ? generateBtn : undefined}
     >
@@ -164,7 +163,7 @@ function ReportsSection() {
       ) : reports.length === 0 ? (
         <EmptyState
           title="No reports yet"
-          message="Reports are created on the first day of each month. You can also generate last month’s report now."
+          message="Generated automatically on the first of each month."
           action={{ label: generating ? 'Generating…' : 'Generate last month', onClick: generate }}
         />
       ) : (
@@ -369,13 +368,13 @@ function ChannelForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
         </SelectField>
 
         {type === 'webhook' && (
-          <Field label="Webhook URL" type="url" inputMode="url" hint="Each notification is sent to this address as a JSON POST request." className="md:col-span-2" {...cfgField('url')} />
+          <Field label="Webhook URL" type="url" inputMode="url" hint="Receives JSON POST requests." className="md:col-span-2" {...cfgField('url')} />
         )}
 
         {type === 'ntfy' && (
           <>
-            <Field label="Server URL" type="url" inputMode="url" hint="Use https://ntfy.sh unless you host your own server." {...cfgField('url')} />
-            <Field label="Topic" hint="The topic your phone is subscribed to." {...cfgField('topic')} />
+            <Field label="Server URL" type="url" inputMode="url" hint="Default: https://ntfy.sh" {...cfgField('url')} />
+            <Field label="Topic" hint="ntfy topic name." {...cfgField('topic')} />
           </>
         )}
 
@@ -433,7 +432,7 @@ function ChannelsSection() {
   const remove = async (ch: Channel) => {
     const ok = await confirm({
       title: `Remove channel “${ch.name}”?`,
-      body: 'Alerts and digests are no longer sent to this channel, and its saved settings are deleted. This can’t be undone.',
+      body: 'Alerts and digests will stop sending to this channel.',
       confirmLabel: 'Remove channel',
     });
     if (!ok) return;
@@ -449,7 +448,7 @@ function ChannelsSection() {
   return (
     <Section
       title="Notification Channels"
-      subtitle="Where price alerts and the regular digest are sent outside the app."
+      subtitle="External targets for price alerts and digests."
       actions={!adding && channels.length > 0 ? <AddChip onClick={() => setAdding(true)}>Add channel</AddChip> : undefined}
     >
       {adding && <ChannelForm onCancel={() => setAdding(false)} onDone={() => { setAdding(false); reload(); }} />}
@@ -460,7 +459,7 @@ function ChannelsSection() {
         !adding && (
           <EmptyState
             title="No channels yet"
-            message="Add a channel to receive price alerts and digests by webhook, push notification or email."
+            message="Add a webhook, push, or email channel."
             action={{ label: 'Add channel', onClick: () => setAdding(true) }}
           />
         )

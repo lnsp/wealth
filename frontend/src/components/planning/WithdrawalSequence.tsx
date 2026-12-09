@@ -22,7 +22,7 @@ export default function WithdrawalSequence() {
   const monthlyNeed = (parseFloat(fireExpenses) || 0) / 12;
 
   const title = 'Withdrawal Sequence';
-  const subtitle = 'The order to draw on your accounts in retirement so that the least tax is paid.';
+  const subtitle = 'Tax-efficient drawdown order by retirement phase.';
 
   if (accounts.length === 0 || monthlyNeed <= 0 || currentAge >= retireAge) {
     return (
@@ -46,12 +46,12 @@ export default function WithdrawalSequence() {
   const fundGainRate = capitalIncomeTaxRate(churchRate) * (1 - TFS_EQUITY_FUND) * 100;
   const pct = (v: number) => fmtPct(v, { digits: 0 });
   const RATES: Record<Exclude<AccountTaxClass, 'excluded'>, { rate: number; reason: string }> = {
-    cash: { rate: 0, reason: 'Tax-free, available immediately' },
-    private_sale: { rate: 0, reason: 'Crypto and gold: tax-free once held for a year' },
-    capital: { rate: fundGainRate, reason: `Flat-rate tax on the gain only (Abgeltungsteuer), about ${pct(fundGainRate)} of the gain after the partial exemption for funds` },
-    rurup: { rate: marginalRate * rurupShare, reason: `${pct(rurupShare * 100)} taxable (Besteuerungsanteil), at your marginal rate` },
-    riester: { rate: marginalRate, reason: `Fully taxable, at your marginal rate (${pct(marginalRate)})` },
-    bav: { rate: marginalRate, reason: `Fully taxable, at your marginal rate (${pct(marginalRate)}), plus health insurance` },
+    cash: { rate: 0, reason: 'Tax-free, liquid' },
+    private_sale: { rate: 0, reason: 'Tax-free after 1-year hold (§ 23 EStG)' },
+    capital: { rate: fundGainRate, reason: `Abgeltungsteuer on gains (~${pct(fundGainRate)} after Teilfreistellung)` },
+    rurup: { rate: marginalRate * rurupShare, reason: `${pct(rurupShare * 100)} taxable at marginal rate` },
+    riester: { rate: marginalRate, reason: `100 % taxable (${pct(marginalRate)} marginal)` },
+    bav: { rate: marginalRate, reason: `100 % taxable (${pct(marginalRate)} marginal) + KV/PV` },
   };
 
   const phases: Phase[] = [];
@@ -73,7 +73,7 @@ export default function WithdrawalSequence() {
     });
   });
 
-  const pensionSource: Source = { name: 'Statutory pension', taxTreatment: 'pension', effectiveRate: marginalRate * statutoryShare, reason: `${pct(statutoryShare * 100)} taxable (Besteuerungsanteil for a ${thisYear + (REGELALTERSGRENZE - currentAge)} start), at your marginal rate` };
+  const pensionSource: Source = { name: 'Statutory pension', taxTreatment: 'pension', effectiveRate: marginalRate * statutoryShare, reason: `${pct(statutoryShare * 100)} taxable (${thisYear + (REGELALTERSGRENZE - currentAge)} start) at marginal rate` };
   phases.forEach((phase, pi) => {
     const isRetirement = pi >= (retireAge < 67 ? 1 : 0);
     if (isRetirement) phase.sources.push(pensionSource);
@@ -107,9 +107,7 @@ export default function WithdrawalSequence() {
       </ol>
 
       <Assumptions>
-        <p>Within each phase, the lowest-taxed source is drawn first. Brokerage tax applies to the gain in each sale only, pension tax to the whole payout.</p>
-        <p>The statutory pension starts at age 67; company, Riester and Rürup pensions are drawn only once you have retired.</p>
-        <p>Tax rates use the {fmtPct(marginalRate, { digits: 0 })} marginal rate from Your Profile; your rate in retirement may be lower.</p>
+        <p>Ordered by lowest effective tax rate per phase. Brokerage tax applies to gains only; pensions are taxed on the full payout at {fmtPct(marginalRate, { digits: 0 })} marginal rate (statutory from 67; bAV/Riester/Rürup in retirement).</p>
       </Assumptions>
     </Section>
   );

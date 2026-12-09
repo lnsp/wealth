@@ -94,7 +94,7 @@ function Overview({ onOpenTools, joint, churchTax, onChurchTaxChange }: {
 
   return (
     <Section first title="Tax Overview"
-      subtitle="Abgeltungsteuer (flat tax on capital income, 26,375 % with solidarity surcharge, more with church tax) after the Teilfreistellung (partial exemption) for funds, the two loss pots and the saver’s allowance. Crypto and physical gold are shown separately."
+      subtitle="German capital income tax (Abgeltungsteuer) after Teilfreistellung, loss pots, and saver’s allowance."
       actions={
         <>
           <SelectField label="Tax year" className="w-32" value={year} onChange={e => setYear(parseInt(e.target.value, 10))}>
@@ -116,7 +116,7 @@ function Overview({ onOpenTools, joint, churchTax, onChurchTaxChange }: {
             return (
               <EmptyState
                 title={`No taxable events in ${year}`}
-                message="No realised gains, losses, dividends, interest or Vorabpauschale are recorded for this year. Choose another year above, or preview the tax on a sale you are considering."
+                message="No capital income or sales recorded for this year."
                 action={{ label: 'Open the sell simulator', onClick: onOpenTools }}
               />
             );
@@ -153,7 +153,7 @@ function Overview({ onOpenTools, joint, churchTax, onChurchTaxChange }: {
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[13px]">
                 <span className="text-ink"><Money value={used} /> of <Money value={allowance} /> used</span>
                 <span className="text-ink-muted">
-                  {remaining > 0 ? <><Money value={remaining} /> still tax-free in {year}</> : 'Fully used. Further gains are taxed.'}
+                  {remaining > 0 ? <><Money value={remaining} /> still tax-free in {year}</> : 'Fully used'}
                 </span>
               </div>
               <ProgressBar className="mt-2" value={used} max={allowance} label="Saver’s allowance used" />
@@ -195,7 +195,7 @@ function LossPotLines({ s, year }: { s: TaxSummary; year: number }) {
     <>
       <SubHeadingRow>Loss pots (Verlusttöpfe)</SubHeadingRow>
       <div className="max-w-xl"><KeyValues rows={rows} /></div>
-      <p className="mt-2 text-[12px] text-ink-muted">Losses on shares only offset gains on shares. Other losses, including fund losses, offset any capital income. Unused losses carry forward.</p>
+      <p className="mt-2 text-[12px] text-ink-muted">Share losses offset share gains only; other losses offset any capital income. Unused losses carry forward.</p>
     </>
   );
 }
@@ -246,9 +246,7 @@ function VorabpauschaleTable({ rows, year, estimate }: { rows: NonNullable<TaxDa
         </table>
       </TableRegion>
       <p className="mt-2 text-[12px] text-ink-muted">
-        Units held at year end, valued at the 1 January price. The Basisertrag (70 % of the Basiszins, the base rate set each year) is capped at the
-        year’s price gain plus distributions, less distributions, and reduced by 1/12 for each full month before a purchase made during the year.
-        It is taxed after the partial exemption and deducted from the gain when you sell.
+        Basisertrag (70 % of Basiszins on 1 Jan value), capped at gain + distributions, less distributions, pro-rated for mid-year buys. Taxed after Teilfreistellung and deducted on sale.
       </p>
     </>
   );
@@ -273,8 +271,8 @@ function PrivateSales({ ps }: { ps: PrivateSaleSummary }) {
       </div>
       <p className="mt-2 text-[13px] text-ink-body">{verdict}</p>
       <p className="mt-1 text-[12px] text-ink-muted">
-        Taxed at your personal income-tax rate, not the flat tax, and declared in Anlage SO. These sales are not part of the figures above.
-        {num(ps.other_income) > 0 && <> Staking or lending income of <Money value={ps.other_income} /> is taxed separately (§22 Nr. 3 EStG, tax-free below 256 € a year).</>}
+        Declared in Anlage SO; excluded from capital income above.
+        {num(ps.other_income) > 0 && <> Staking/lending income of <Money value={ps.other_income} /> taxed separately (§22 Nr. 3 EStG, 256 €/yr exemption).</>}
       </p>
     </>
   );
@@ -310,7 +308,7 @@ function ExemptionOrders({ joint, onJointChange, churchTax }: { joint: boolean; 
 
   return (
     <Section title="Freistellungsauftrag by Bank"
-      subtitle="The Freistellungsauftrag (tax exemption order) tells each German bank how much of your saver’s allowance it may apply. Each bank first nets your gains and losses, so this shows the income left at each bank this year."
+      subtitle="Net capital income per bank against your saver’s allowance."
       actions={
         <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-[14px] text-ink">
           <input type="checkbox" checked={joint} onChange={e => onJointChange(e.target.checked)} className="h-5 w-5 accent-forest" />
@@ -321,7 +319,7 @@ function ExemptionOrders({ joint, onJointChange, churchTax }: { joint: boolean; 
         {data => {
           const accounts = arr(data?.accounts);
           const recs = arr(data?.recommendation);
-          if (accounts.length === 0) return <Statement>No account has earned taxable capital income this year, so none of the allowance has been used.</Statement>;
+          if (accounts.length === 0) return <Statement>No taxable capital income recorded this year.</Statement>;
           return (
             <>
               <ul className="divide-y divide-divider border-y border-divider">
@@ -337,7 +335,7 @@ function ExemptionOrders({ joint, onJointChange, churchTax }: { joint: boolean; 
                       <span className="min-w-0">
                         <span className="block font-medium text-ink">{a.account_name}</span>
                         {parts.length > 0 && <span className="block text-ink-muted first-letter:uppercase" data-privacy="blur">{parts.join(' · ')}</span>}
-                        {a.accepts_fsa === false && <span className="block text-ink-muted">Foreign broker: takes no Freistellungsauftrag; the allowance applies through Anlage KAP.</span>}
+                        {a.accepts_fsa === false && <span className="block text-ink-muted">Foreign broker (no Freistellungsauftrag; declare via Anlage KAP)</span>}
                       </span>
                       <Money value={a.total_income} className="shrink-0 text-[14px] text-ink" />
                     </li>
@@ -356,7 +354,7 @@ function ExemptionOrders({ joint, onJointChange, churchTax }: { joint: boolean; 
               <ProgressBar className="mt-2" value={num(data.used)} max={num(data.allowance)} label="Allowance used across banks" />
               {num(data.foreign_income) > 0 && (
                 <p className="mt-2 text-[12px] text-ink-muted">
-                  <Money value={data.foreign_income} /> of the income is at foreign brokers, which withhold no German tax; it uses the allowance when you file Anlage KAP.
+                  <Money value={data.foreign_income} /> at foreign brokers (allowance applied via Anlage KAP).
                 </p>
               )}
 

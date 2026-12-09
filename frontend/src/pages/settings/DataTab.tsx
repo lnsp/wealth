@@ -104,7 +104,7 @@ function SchedulerSection() {
 
   return (
     <>
-      <Section title="Scheduled Jobs" subtitle="Background jobs that keep prices, exchange rates, snapshots and backups current." first>
+      <Section title="Scheduled Jobs" first>
         {loading ? <LoadingState lines={5} /> : error && !data ? (
           <ErrorState message="The job status couldn’t be loaded." details={error} onRetry={reload} />
         ) : (
@@ -187,7 +187,7 @@ function DataQualitySection() {
   const info = issues.length - errors - warnings;
 
   return (
-    <Section title="Data Quality" subtitle="Checks on imported data: stale prices, missing dividends, unusual fees and possible duplicates.">
+    <Section title="Data Quality">
       {loading ? <LoadingState lines={3} /> : error && !data ? (
         <ErrorState message="The data checks couldn’t be loaded." details={error} onRetry={reload} />
       ) : issues.length === 0 ? (
@@ -226,8 +226,8 @@ export default function DataTab() {
       <Section title="Data Export">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[15px] font-medium text-ink">Export transactions</p>
-            <p className="text-[13px] text-ink-muted mt-0.5">Download all transactions as a semicolon-separated CSV file that can be imported again.</p>
+            <p className="text-[15px] font-medium text-ink">Transactions</p>
+            <p className="text-[13px] text-ink-muted mt-0.5">Re-importable semicolon-separated CSV.</p>
           </div>
           <a href="/api/settings/export-transactions" className="apple-btn-secondary min-h-[44px] md:min-h-[40px]">Download CSV</a>
         </div>

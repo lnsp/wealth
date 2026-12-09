@@ -76,12 +76,12 @@ function volMessage(v: VolContext): string {
   const episodes = arr(v.past_drawdowns).length;
   switch (v.reason) {
     case 'deep_drawdown':
-      return `Returns are ${fmtPct(dd)} below their peak of ${fmtDateLong(v.peak_date)}.`
-        + (episodes > 0 ? ` The portfolio has recovered from ${plural(episodes, 'drawdown', 'drawdowns')} of more than 5 % before, in ${plural(num(v.avg_recovery_days), 'day', 'days')} on average.` : '');
+      return `${fmtPct(dd)} below peak of ${fmtDateLong(v.peak_date)}`
+        + (episodes > 0 ? ` (${plural(episodes, 'prior drawdown', 'prior drawdowns')} > 5 %, avg. ${plural(num(v.avg_recovery_days), 'day', 'days')} to recover).` : '.');
     case 'drawdown':
-      return `Returns are ${fmtPct(dd)} below their peak. This is within normal market fluctuation.`;
+      return `${fmtPct(dd)} below peak.`;
     case 'volatility':
-      return `30-day volatility is elevated at ${fmtPct(v.vol_30d, { digits: 0 })} (annualised). Markets are choppy, but returns are near their peak.`;
+      return `30-day annualised volatility at ${fmtPct(v.vol_30d, { digits: 0 })}.`;
     default:
       return v.message ?? '';
   }
@@ -108,13 +108,13 @@ export default function RiskTab() {
 function RiskAnalytics() {
   const risk = useLoad(() => api.getRisk());
   return (
-    <Section first title="Risk Analytics" subtitle="Volatility, drawdown and risk-adjusted return of your cash and securities, from daily valuations with deposits, withdrawals and share grants taken out. Property, vehicles and their loans are not included.">
+    <Section first title="Risk Analytics" subtitle="Flow-adjusted daily risk metrics for cash and securities (excludes property, vehicles, and loans).">
       <Loaded state={risk} lines={6}>
         {data => (num(data?.risk?.annualized_volatility) > 0
           ? <RiskBody data={data} />
           : <EmptyState
               title="Not enough history yet"
-              message="Risk figures need a few weeks of daily valuations of your cash and securities. They appear once enough history has built up."
+              message="Requires a few weeks of daily valuations."
               action={{ label: 'Import transactions', href: '/transactions' }}
             />)}
       </Loaded>
@@ -192,7 +192,7 @@ function RiskBody({ data }: { data: RiskData }) {
     <>
       {num(r.current_drawdown) > 0 && (
         <p className="mb-4 text-[14px] text-ink-body">
-          Returns are currently {fmtPct(r.current_drawdown)} below their peak of {fmtDateLong(r.peak_date || r.ath_date)}. Deposits and withdrawals do not count towards this.
+          Currently {fmtPct(r.current_drawdown)} below peak of {fmtDateLong(r.peak_date || r.ath_date)}.
         </p>
       )}
 
@@ -220,9 +220,6 @@ function RiskBody({ data }: { data: RiskData }) {
         <div className="mt-5">
           <Callout tone="warning" label="Elevated volatility" title="Market context">
             <p>{volMessage(vol.data)}</p>
-            <p className="mt-1 text-ink-muted">
-              Now {fmtPct(vol.data.drawdown_pct)} from the peak · 30-day volatility {fmtPct(vol.data.vol_30d, { digits: 0 })} · {plural(past.length, 'earlier drawdown', 'earlier drawdowns')} recovered
-            </p>
           </Callout>
         </div>
       )}
@@ -290,16 +287,16 @@ function RiskBody({ data }: { data: RiskData }) {
 function Concentration() {
   const alerts = useLoad(() => api.getAlerts());
   return (
-    <Section title="Concentration" subtitle="Exposure to single companies across all your securities, held directly or inside ETFs, and overlap between your ETFs, checked against the thresholds in Settings.">
+    <Section title="Concentration" subtitle="Single-company look-through exposure and ETF overlap against Settings thresholds.">
       <Loaded state={alerts} lines={2}>
         {data => {
           const list = arr<ConcentrationAlert>(data?.alerts);
-          if (list.length === 0) return <Statement>No concentration warnings. No single holding or ETF pair is above your thresholds.</Statement>;
+          if (list.length === 0) return <Statement>All positions and ETF pairs are within your thresholds.</Statement>;
           return (
             <div className="flex flex-col gap-4">
               {list.map((a, i) => (
                 <Callout key={i} tone={a.level === 'critical' ? 'danger' : 'warning'} label={a.level === 'critical' ? 'Critical' : 'Warning'} title={a.message}>
-                  {a.type === 'overlap' ? 'High overlap between ETFs can mean you hold the same stocks twice.' : 'Share of all your securities, counting direct holdings and ETF look-through. A large share depends on one company or asset.'}
+                  {a.type === 'overlap' ? 'Shared holdings across ETFs.' : 'Combined direct and ETF look-through share.'}
                 </Callout>
               ))}
             </div>
@@ -321,7 +318,7 @@ function StressTestSection() {
           ? <StressBody data={data} />
           : <EmptyState
               title="No holdings to test"
-              message="The stress test applies past crises to your current holdings. Import your broker transactions to see it."
+              message="Import broker transactions to run historical stress scenarios."
               action={{ label: 'Import transactions', href: '/transactions' }}
             />)}
       </Loaded>
@@ -363,29 +360,26 @@ function StressBody({ data }: { data: StressTest }) {
     };
   });
 
-  // Months of recorded spending (average checking withdrawals) when there is any; otherwise
-  // the 5 % rule of thumb, and the copy says which one it is.
   const recorded = data.spending_basis === 'recorded';
   const bufferBasis = recorded
-    ? `your average spending of ${fmtEUR(data.monthly_spending)} a month (checking withdrawals over the last ${plural(Math.round(num(data.spending_months)), 'month', 'months')})`
-    : 'withdrawals at 5 % of securities value a year, a rule of thumb because no spending is recorded';
-  const bufferAdvice = recorded ? '' : ' Compare it with your monthly spend on the Cashflow page.';
+    ? `recorded spending (${fmtEUR(data.monthly_spending)}/mo)`
+    : 'estimated spending (5 % of securities/yr)';
   const suggestions: { title: string; detail: string; severity: 'high' | 'medium' | 'low' }[] = [];
   if (equityPct > 90) {
-    suggestions.push({ severity: 'high', title: 'High equity concentration', detail: `${fmtPct(equityPct, { digits: 0 })} in equities means nearly full exposure to every crisis. Adding 10 to 20 % in bonds or gold could reduce the worst-case drawdown by 5 to 10 percentage points without much effect on long-term returns.` });
+    suggestions.push({ severity: 'high', title: 'High equity concentration', detail: `${fmtPct(equityPct, { digits: 0 })} equities; a 10–20 % bond or gold allocation would cut worst-case drawdown by ~5–10 pp.` });
   } else if (equityPct > 80) {
-    suggestions.push({ severity: 'medium', title: 'Consider diversifiers', detail: `At ${fmtPct(equityPct, { digits: 0 })} equity the portfolio tracks the major indices closely. A 5 to 10 % allocation to bonds, gold or property funds could smooth volatility.` });
+    suggestions.push({ severity: 'medium', title: 'Equity-heavy allocation', detail: `${fmtPct(equityPct, { digits: 0 })} equities; 5–10 % in bonds or gold lowers peak drawdown.` });
   }
   if (cashMonths < 3) {
-    suggestions.push({ severity: 'high', title: 'Build a cash buffer', detail: `Cash covers ${cashMonthsText} of ${bufferBasis}.${bufferAdvice} A buffer of 3 to 6 months of real expenses prevents forced selling in a drawdown.` });
+    suggestions.push({ severity: 'high', title: 'Low cash buffer', detail: `${cashMonthsText} of ${bufferBasis} (typical reserve: 3–6 months).` });
   } else if (cashMonths < 6) {
-    suggestions.push({ severity: 'low', title: 'Strengthen the cash buffer', detail: `Cash covers ${cashMonthsText} of ${bufferBasis}.${bufferAdvice}` });
+    suggestions.push({ severity: 'low', title: 'Moderate cash buffer', detail: `${cashMonthsText} of ${bufferBasis}.` });
   }
   if (worstPct && worstPct.drawdown_pct < -40) {
-    suggestions.push({ severity: 'medium', title: 'Severe drawdown exposure', detail: `Worst case: a drawdown of ${fmtPct(worstPct.drawdown_pct, { digits: 0 })} (${fmtEUR(worstPct.drawdown_eur)}). If that would force you to sell, consider less equity or a larger cash buffer.` });
+    suggestions.push({ severity: 'medium', title: 'Severe drawdown exposure', detail: `Worst scenario: ${fmtPct(worstPct.drawdown_pct, { digits: 0 })} (${fmtEUR(worstPct.drawdown_eur)}).` });
   }
   if (avgRecovery > 30) {
-    suggestions.push({ severity: 'low', title: 'Long average recovery', detail: `In these historical crises the index took ${months(Math.round(avgRecovery))} on average to recover from its low. Continuing to invest through a drawdown shortens it noticeably.` });
+    suggestions.push({ severity: 'low', title: 'Long recovery horizon', detail: `Average index recovery: ${months(Math.round(avgRecovery))}.` });
   }
   const severity = {
     high: { tone: 'danger' as const, label: 'High priority' },
@@ -446,26 +440,17 @@ function StressBody({ data }: { data: StressTest }) {
         </table>
       </TableRegion>
 
-      <div className="mt-3 flex flex-col gap-1 text-[13px] text-ink-muted">
-        <p>
-          Drawdowns and recovery times are historical MSCI World price-index figures in US dollars; in euros the falls were different.
-          Recovery counts the months from the index’s low back to its previous peak.
-          Funds count with their recorded equity share (without one, equity funds in full and mixed funds by half){cryptoPct > 0 ? '; crypto is assumed to fall twice as far as equities, by at most 90 %' : ''}. Bonds and gold are not shocked.
-        </p>
-        {showDca ? (
-          <p>
-            With monthly investing assumes your net contributions of the last 12 months, <Money value={monthlyContribution} /> a month, continue through the crisis.
-            Recovery then means the portfolio is worth everything you put in.
-          </p>
-        ) : (
-          <p>Your net contributions over the last 12 months were not positive, so there is no monthly-investing scenario.</p>
-        )}
-      </div>
+      <p className="mt-3 text-[13px] text-ink-muted">
+        Based on MSCI World USD price drawdowns (trough to prior peak). Scaled by equity share{cryptoPct > 0 ? ' (crypto 2×, capped at −90 %)' : ''}; bonds and gold unshocked.
+        {showDca
+          ? <> Monthly investing uses trailing 12m net contributions (<Money value={monthlyContribution} />/mo).</>
+          : ' Monthly investing omitted (no positive 12m net contributions).'}
+      </p>
 
       <MetricGrid className="mt-6">
-        <MetricCard label="Cash buffer" value={fmtEUR(data.cash_buffer)} sublabel={`Checking, savings and broker cash; covers ${cashMonthsText} of ${recorded ? 'average spending' : 'spending at the 5 % rule of thumb'}`} />
+        <MetricCard label="Cash buffer" value={fmtEUR(data.cash_buffer)} sublabel={`${cashMonthsText} of ${recorded ? 'average spending' : 'estimated spending'}`} />
         <MetricCard label="Worst-case loss" value={fmtEUR(worstEur?.drawdown_eur)} tone={num(worstEur?.drawdown_eur) < 0 ? 'negative' : 'neutral'} sublabel={worstEur?.name ?? '—'} />
-        <MetricCard money={false} label="Equity exposure" value={fmtPct(equityPct, { digits: 0 })} sublabel="Share of securities in stocks and the equity part of funds" />
+        <MetricCard money={false} label="Equity exposure" value={fmtPct(equityPct, { digits: 0 })} sublabel="Stocks and fund equity share" />
       </MetricGrid>
 
       {holdings.length > 0 && (
@@ -506,7 +491,7 @@ function StressBody({ data }: { data: StressTest }) {
 function SparplanConsistency() {
   const streak = useLoad(() => getJson<SparplanStreak>('/api/portfolio/sparplan-streak'));
   return (
-    <Section title="Sparplan Consistency" subtitle="How regularly your Sparplan (monthly savings plan) has actually been invested, from its first execution to the last complete month (this month counts once it has run).">
+    <Section title="Sparplan Consistency" subtitle="Monthly savings-plan execution history since the first run.">
       <Loaded state={streak} lines={3}>
         {s => (num(s?.total_months) > 0 ? (
           <>
@@ -525,7 +510,7 @@ function SparplanConsistency() {
         ) : (
           <EmptyState
             title="No savings-plan history yet"
-            message="Once savings-plan purchases have been imported, this shows your streak and any missed months."
+            message="Import savings-plan transactions to track execution streaks."
             action={{ label: 'Import transactions', href: '/transactions' }}
           />
         ))}
@@ -576,7 +561,7 @@ function DecisionJournal() {
         <Loaded state={journal} lines={3}>
           {data => {
             const entries = arr(data?.entries);
-            if (entries.length === 0) return <Statement>No entries yet. Your first entry appears here once saved.</Statement>;
+            if (entries.length === 0) return <Statement>No entries yet.</Statement>;
             return (
               <ul className="divide-y divide-divider border-y border-divider">
                 {entries.slice(0, 10).map(e => {
@@ -592,7 +577,6 @@ function DecisionJournal() {
                       </div>
                       <p className="mt-1 text-[13px] text-ink-body">{e.reason}</p>
                       {e.outcome && <p className="mt-1 text-[13px] text-ink-body"><span className="font-medium text-ink">Outcome:</span> {e.outcome}</p>}
-                      {due && <p className="mt-1 text-[12px] text-ink-muted">More than 90 days old. How did this decision play out?</p>}
                     </li>
                   );
                 })}

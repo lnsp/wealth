@@ -1998,7 +1998,7 @@ func (s *Scheduler) checkTaxLossHarvesting() {
 			if taxSaving >= 1 {
 				msg += fmt.Sprintf(" Selling could save ~%s EUR in tax this year.", fmtEUR(taxSaving))
 			} else {
-				msg += " Selling would save no tax this year (no gains in the same loss pot beyond the allowance); the loss would carry forward."
+				msg += " No tax saved this year; loss would carry forward."
 			}
 
 			alreadyNotified := false
@@ -2192,7 +2192,7 @@ func (s *Scheduler) checkTaxCalendarReminders() {
 	events = append(events, taxEvent{
 		date:    time.Date(year, 1, 15, 0, 0, 0, 0, time.UTC),
 		title:   "Freistellungsauftrag",
-		message: "Check that your Freistellungsauftrag (1,000 € single, 2,000 € joint) is split across your German banks the way your income is.",
+		message: "Verify your Freistellungsauftrag split across German banks (1.000 € single, 2.000 € joint).",
 	})
 
 	// Steuererklärung: § 149 AO deadline for last year's return without an
@@ -2208,37 +2208,37 @@ func (s *Scheduler) checkTaxCalendarReminders() {
 	events = append(events, taxEvent{
 		date:    time.Date(year, 12, 15, 0, 0, 0, 0, time.UTC),
 		title:   "Verlustbescheinigung",
-		message: "Request a Verlustbescheinigung from any bank holding unused losses if you want to offset them against gains at another bank (deadline 15 December, § 43a Abs. 3 S. 4 EStG).",
+		message: "Request a Verlustbescheinigung by 15 December (§ 43a Abs. 3 S. 4 EStG) to offset losses across banks.",
 	})
 
 	// Contribution Routing Review (Jan 10)
 	events = append(events, taxEvent{
 		date:    time.Date(year, 1, 10, 0, 0, 0, 0, time.UTC),
 		title:   "Contribution Review",
-		message: fmt.Sprintf("Annual contribution routing review for %d: Check bAV match, Riester Zulagen, Rürup deductions, and emergency reserve. Review in Planning tab.", year),
+		message: fmt.Sprintf("%d contribution review: check bAV match, Riester/Rürup deductions, and emergency reserve in Planning.", year),
 	})
 
-	// Annual Playbook Review (Jan 5)
+	// Annual Plan Review (Jan 5)
 	events = append(events, taxEvent{
 		date:    time.Date(year, 1, 5, 0, 0, 0, 0, time.UTC),
-		title:   "Playbook Review",
-		message: fmt.Sprintf("Annual Financial Independence Playbook review for %d: Compare last year's plan vs actual results. Check new opportunities and carry forward deferred actions. Review in Planning tab.", year),
+		title:   "Annual Plan Review",
+		message: fmt.Sprintf("%d plan review: compare last year's targets against actuals in Planning.", year),
 	})
 
-	// Annual Protection Review (Nov 1)
+	// Annual Insurance Review (Nov 1)
 	events = append(events, taxEvent{
 		date:    time.Date(year, 11, 1, 0, 0, 0, 0, time.UTC),
-		title:   "Protection Review",
-		message: fmt.Sprintf("Annual insurance protection review for %d: Review coverage gaps, renewal dates, and over-insurance. Check Insurance Inventory in Planning tab.", year),
+		title:   "Insurance Review",
+		message: fmt.Sprintf("%d insurance check: verify coverage gaps and policy renewals in Planning.", year),
 	})
 
 	// Vorabpauschale due on Jan 2 of `year` applies to the preceding tax year (`year - 1`)
 	vpTax := s.computeSchedulerVorabpauschaleTax(ctx, year-1)
 	if vpTax > 10 {
-		events[0].message = fmt.Sprintf("Vorabpauschale: about %s € will be debited on %s. Make sure the settlement account is funded.", fmtEUR(vpTax), events[0].date.Format("02.01.2006"))
+		events[0].message = fmt.Sprintf("About %s € due on %s; ensure settlement account is funded.", fmtEUR(vpTax), events[0].date.Format("02.01.2006"))
 		events[0].amount = vpTax
 	} else {
-		events[0].message = "Vorabpauschale: no material amount this year."
+		events[0].message = "No material amount due this year."
 	}
 
 	// Check each event: if within 14 days, create notification (if not already sent)
@@ -2352,9 +2352,9 @@ func (s *Scheduler) checkDepositInsurance() {
 		pct := cash / limit * 100
 		var msg string
 		if cash >= limit {
-			msg = fmt.Sprintf("[%s] %s: %s EUR exceeds 100.000 EUR Einlagensicherung limit (%.0f%%). Consider distributing across institutions.", title, inst, fmtEUR(cash), pct)
+			msg = fmt.Sprintf("[%s] %s: %s EUR exceeds 100.000 EUR Einlagensicherung limit (%.0f%%).", title, inst, fmtEUR(cash), pct)
 		} else {
-			msg = fmt.Sprintf("[%s] %s: %s EUR approaching 100.000 EUR limit (%.0f%%). Monitor deposits.", title, inst, fmtEUR(cash), pct)
+			msg = fmt.Sprintf("[%s] %s: %s EUR approaching 100.000 EUR Einlagensicherung limit (%.0f%%).", title, inst, fmtEUR(cash), pct)
 		}
 		val := pgtype.Numeric{}
 		val.Scan(fmt.Sprintf("%.2f", cash))

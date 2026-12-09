@@ -31,7 +31,7 @@ export default function FireCalculator() {
   const [editContrib, setEditContrib] = useState(false);
 
   const title = 'FIRE Calculator';
-  const subtitle = 'Financial independence: the point where your investments and pension cover your expenses.';
+  const subtitle = 'Target portfolio and retirement drawdown in today’s money.';
 
   const monthlyContrib = projData ? parsePct(projContrib, projData.contribution) : 0;
   if (investableNetWorth <= 0 && monthlyContrib <= 0) {
@@ -39,7 +39,7 @@ export default function FireCalculator() {
       <Section id="fire" title={title} subtitle={subtitle}>
         <EmptyState
           title="No cash or investments to plan from yet"
-          message="The calculator starts from your cash and securities. Import transactions or add an account first."
+          message="Import transactions or add an account first."
           action={{ label: 'Go to Settings', href: '/settings' }}
         />
       </Section>
@@ -89,14 +89,13 @@ export default function FireCalculator() {
           unit="%"
           value={swr}
           onValueChange={v => setFireSWR(String(v))}
-          hint="Share of the portfolio you draw each year."
         />
         <NumberField
           label="Expected return"
           unit="% p.a."
           value={annualReturn}
           onValueChange={v => setProjReturn(String(v))}
-          hint="Before inflation."
+          hint="Nominal."
         />
         <NumberField
           className="col-span-2"
@@ -104,14 +103,14 @@ export default function FireCalculator() {
           unit="€ / year"
           value={pension}
           onValueChange={v => setPensionIncome(String(Math.max(0, v)))}
-          hint={`After tax, in today’s money, from age ${pensionAge} (retirement age in Your Profile).`}
+          hint={`After tax, today’s €, from age ${pensionAge}.`}
         />
         <NumberField
           label="Other income in retirement"
           unit="€ / year"
           value={other}
           onValueChange={v => setOtherIncome(String(Math.max(0, v)))}
-          hint="Rent, part-time work; from the independence date."
+          hint="Rent, part-time work; from FIRE date."
         />
         <NumberField
           label="Inflation"
@@ -123,13 +122,13 @@ export default function FireCalculator() {
 
       {expenses === 0 && (
         <p className="mt-4 text-[14px] text-ink-body">
-          Enter your annual expenses to see your target portfolio and when you would reach it.
+          Enter annual expenses to calculate your target.
         </p>
       )}
 
       {expenses > 0 && portfolioSpend === 0 && (
         <p className="mt-4 text-[14px] text-ink-body">
-          Your other income covers your expenses, so no portfolio is needed for them.
+          Other income already covers your expenses.
         </p>
       )}
 
@@ -146,30 +145,30 @@ export default function FireCalculator() {
               label="Target portfolio"
               value={fmtEUR(target)}
               sublabel={bridgeReserve > 0
-                ? <>In today’s money, incl. <span data-privacy="blur">{fmtEUR(bridgeReserve)}</span> for the {fmtNum(drawdown.bridge_years ?? 0, 1)} years before your pension</>
-                : 'In today’s money, enough to pay the tax on withdrawals'}
+                ? <>Today’s €, incl. <span data-privacy="blur">{fmtEUR(bridgeReserve)}</span> bridge ({fmtNum(drawdown.bridge_years ?? 0, 1)} yrs)</>
+                : 'Today’s €, grossed up for withdrawal tax'}
             />
             <MetricCard
               label="Reached in"
               money={false}
               tone={achieved ? 'positive' : 'neutral'}
-              value={achieved ? 'Reached' : reached ? `about ${fmtNum(yearsToFire)} ${yearsToFire === 1 ? 'year' : 'years'}` : 'over 50 years'}
+              value={achieved ? 'Reached' : reached ? `~${fmtNum(yearsToFire)} ${yearsToFire === 1 ? 'year' : 'years'}` : 'over 50 years'}
               sublabel={achieved
-                ? 'Your cash and investments cover the target'
-                : reached ? `${monthLabel(drawdown.fire_date)}, at age ${ageAtFire}` : 'Not within 50 years at these assumptions'}
+                ? 'Target covered'
+                : reached ? `${monthLabel(drawdown.fire_date)} (age ${ageAtFire})` : 'Not within 50 years'}
             />
             <MetricCard
               label={achieved ? 'Surplus' : 'Still to go'}
               value={fmtEUR(Math.abs(target - investableNetWorth))}
-              sublabel={achieved ? 'Above the target portfolio' : 'Target minus cash and investments today'}
+              sublabel={achieved ? 'Above target' : 'Remaining to target'}
             />
             {(pension > 0 || other > 0) && (
               <MetricCard
                 label="Spending the portfolio covers"
                 value={fmtEUR(drawdown.spending_gap ?? portfolioSpend)}
                 sublabel={pension > 0
-                  ? <>A year once the pension starts; <span data-privacy="blur">{fmtEUR(portfolioSpend)}</span> before</>
-                  : 'A year: expenses minus other income'}
+                  ? <>Per year with pension (<span data-privacy="blur">{fmtEUR(portfolioSpend)}</span> before)</>
+                  : 'Per year, after other income'}
               />
             )}
           </MetricGrid>
@@ -177,17 +176,13 @@ export default function FireCalculator() {
           <div className="mt-4">
             <ProgressBar value={progress} label="Progress to target portfolio" />
             <p className="mt-1.5 text-[13px] text-ink-body">
-              <span data-privacy="blur">{fmtEUR(investableNetWorth)}</span> in cash and investments today · {fmtPct(progress)} of target.
-              Your home, car and loans are left out.
+              <span data-privacy="blur">{fmtEUR(investableNetWorth)}</span> investable today · {fmtPct(progress)} of target (excludes property, vehicles, and loans).
             </p>
           </div>
 
           {(projData?.post_fire_health ?? 0) > 0 && (
             <p className="mt-3 text-[13px] text-ink-body">
-              Includes <span data-privacy="blur">{fmtEUR(projData?.post_fire_health ?? 0)}</span> a year for health and care insurance after FIRE, until your pension starts:
-              {income?.profile.health_kind === 'pkv'
-                ? ' your private premium without the employer subsidy.'
-                : ' voluntary statutory insurance on the gains in your withdrawals, never less than the minimum.'}
+              Includes <span data-privacy="blur">{fmtEUR(projData?.post_fire_health ?? 0)}</span>/yr post-FIRE health and care insurance until pension ({income?.profile.health_kind === 'pkv' ? 'private premium without employer subsidy' : 'voluntary GKV on withdrawal gains'}).
             </p>
           )}
 
@@ -211,12 +206,11 @@ export default function FireCalculator() {
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
             <p className="min-w-0 flex-1 basis-56 text-[13px] text-ink-body">
               {contribSource === 'income' && projData?.contribution_source === 'income'
-                ? <>Contributions follow your monthly schedule from the Income tab, <span data-privacy="blur">{fmtEUR(projData.contribution)}</span> a month on average in the first year, and stop at the independence date.{' '}</>
-                : null}
-              {contribSource === 'income' && projData?.contribution_source === 'income' ? null : usesAverage
-                ? <>Assumes you keep adding <span data-privacy="blur">{fmtEUR(monthlyContrib)}</span> a month, your net contributions over the last 12 months.</>
-                : <>Assumes contributions of <span data-privacy="blur">{fmtEUR(monthlyContrib)}</span> a month{projDefaultContrib != null && <> (your last 12 months: <span data-privacy="blur">{fmtEUR(projDefaultContrib)}</span> a month)</>}.</>}
-              {' '}Growth of {fmtPct(annualReturn)} a year before inflation; amounts in today’s money at {fmtPct(inflation)} inflation.
+                ? <>Income-tab schedule (~<span data-privacy="blur">{fmtEUR(projData.contribution)}</span>/mo year 1) · </>
+                : usesAverage
+                  ? <><span data-privacy="blur">{fmtEUR(monthlyContrib)}</span>/mo (12m net avg.) · </>
+                  : <><span data-privacy="blur">{fmtEUR(monthlyContrib)}</span>/mo{projDefaultContrib != null && <> (12m avg.: <span data-privacy="blur">{fmtEUR(projDefaultContrib)}</span>)</>} · </>}
+              {fmtPct(annualReturn)} return · {fmtPct(inflation)} inflation.
               {usesAverage && <UnlinkedAssetPaymentsNote payments={projData?.contribution_basis?.unlinked_asset_payments} />}
             </p>
             <button
@@ -242,7 +236,7 @@ export default function FireCalculator() {
                       Reset to your last 12 months
                     </button>
                   )
-                  : 'Deposits minus withdrawals, plus share vests, averaged over the last 12 months.'}
+                  : 'Trailing 12-month net flow.'}
               />
             </div>
           )}
@@ -258,19 +252,19 @@ export default function FireCalculator() {
               label="Portfolio lasts"
               money={false}
               value={longevity >= 40 ? 'over 40 years' : `${fmtNum(longevity)} years`}
-              sublabel="After the independence date, withdrawals rising with inflation"
+              sublabel="Inflation-adjusted withdrawals"
             />
             <MetricCard
               label="Monthly withdrawal"
               value={fmtEUR((drawdown.first_year_withdrawal ?? 0) / 12)}
-              sublabel={<>Before tax, first year; about <span data-privacy="blur">{fmtEUR((drawdown.first_year_tax ?? 0) / 12)}</span> of it is tax</>}
+              sublabel={<>Gross year 1 (~<span data-privacy="blur">{fmtEUR((drawdown.first_year_tax ?? 0) / 12)}</span> tax)</>}
             />
             <MetricCard
               label="Years funded"
               money={false}
               tone={drawdown.success_rate >= 100 ? 'positive' : drawdown.success_rate >= 80 ? 'neutral' : 'negative'}
               value={longevity >= 40 ? 'All 40' : `${fmtNum(longevity)} of 40`}
-              sublabel="Steady returns with no market swings; not a probability of success"
+              sublabel="Deterministic return (no volatility)"
             />
           </MetricGrid>
 
@@ -340,15 +334,13 @@ export default function FireCalculator() {
 
           <Assumptions>
             <p>
-              Only the gain in each sale is taxed: {fmtPct(drawdown.tax_rate_pct ?? 26.375, { digits: 3 })} flat tax
-              {(drawdown.teilfreistellung_pct ?? 0) > 0 && <> after the {fmtPct(drawdown.teilfreistellung_pct ?? 0, { digits: 0 })} partial exemption for funds (your current mix)</>}
-              {' '}and the <span data-privacy="blur">{fmtEUR(drawdown.allowance ?? 1000)}</span> saver’s allowance. Gains are {fmtPct(drawdown.gain_share_pct ?? 0, { digits: 0 })} of the portfolio at the independence date, counting today’s value and every contribution as paid in.
+              Gain-only tax: {fmtPct(drawdown.tax_rate_pct ?? 26.375, { digits: 3 })}
+              {(drawdown.teilfreistellung_pct ?? 0) > 0 && <> ({fmtPct(drawdown.teilfreistellung_pct ?? 0, { digits: 0 })} Teilfreistellung)</>}
+              , <span data-privacy="blur">{fmtEUR(drawdown.allowance ?? 1000)}</span> allowance, {fmtPct(drawdown.gain_share_pct ?? 0, { digits: 0 })} gain share at FIRE.
             </p>
             <p>
-              {projData?.contribution_source === 'income'
-                ? 'Contributions follow the monthly schedule from the Income tab until the independence date; withdrawals rise with inflation.'
-                : 'Contributions stay at the same amount in euros; withdrawals rise with inflation.'}
-              {(drawdown.pension_from_age ?? 0) > 0 && <> Until the pension starts at {drawdown.pension_from_age}, the portfolio pays all your spending.</>}
+              {projData?.contribution_source === 'income' ? 'Income-tab contributions' : 'Flat nominal contributions'} until FIRE; withdrawals rise with inflation.
+              {(drawdown.pension_from_age ?? 0) > 0 && <> Portfolio covers full spending until pension starts at {drawdown.pension_from_age}.</>}
             </p>
           </Assumptions>
         </div>

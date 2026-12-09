@@ -196,19 +196,21 @@ export default function LoanDetail({ loanId, onBack, onOpenAsset, onChanged, onD
         ) : (
           <p className="text-[13px] text-ink-muted py-3">No repayment plan available for this loan yet.</p>
         )}
-        <p className="text-[12px] text-ink-muted mt-1">First and last years are part years. The same payment shifts from interest to principal every month. Paid off {fmtMonth(loan.payoff_date)} if nothing changes.</p>
+        <p className="text-[12px] text-ink-muted mt-1">Paid off {fmtMonth(loan.payoff_date)} at current terms. First and last years are partial.</p>
       </section>
 
       <div className="grid gap-4" style={formGrid(340)}>
         <section aria-labelledby="l-extra" className={cardCls}>
           <h3 id="l-extra" className={cardTitleCls}>What if I repay extra?</h3>
-          <p className="text-[13px] text-ink-muted mt-0.5 mb-3">
-            {allowance > 0
-              ? <>Allowed: {fmtPct(loan.extra_allowance_pct * 100, { digits: 0 })} = <span data-privacy="blur">{fmtEUR(allowance)}</span> per year · used in {new Date().getFullYear()}: <span data-privacy="blur">{fmtEUR(loan.extra_used_this_year)}</span></>
-              : 'Paid each December until the fixed rate ends'}
-          </p>
-          <Pills label="Extra repayment per year" value={extra} onPick={setExtra}
-            options={extraOptions.map(v => ({ value: v, label: v === 0 ? 'None' : `${fmtEUR(v)} / year` }))} />
+          {allowance > 0 && (
+            <p className="text-[13px] text-ink-muted mt-0.5 mb-3">
+              Allowed: {fmtPct(loan.extra_allowance_pct * 100, { digits: 0 })} (<span data-privacy="blur">{fmtEUR(allowance)}</span>/yr) · used in {new Date().getFullYear()}: <span data-privacy="blur">{fmtEUR(loan.extra_used_this_year)}</span>
+            </p>
+          )}
+          <div className={allowance > 0 ? '' : 'mt-3'}>
+            <Pills label="Extra repayment per year" value={extra} onPick={setExtra}
+              options={extraOptions.map(v => ({ value: v, label: v === 0 ? 'None' : `${fmtEUR(v)} / year` }))} />
+          </div>
           {extraScenario && (
             <dl className="grid grid-cols-2 gap-x-5 gap-y-3 mt-4">
               {loan.fixed_until && <Fact label={`Left in ${fmtMonth(loan.fixed_until)}`}><span data-privacy="blur">{fmtEUR(extraScenario.scenario.remaining_at_fixed_end)}</span></Fact>}
@@ -217,7 +219,7 @@ export default function LoanDetail({ loanId, onBack, onOpenAsset, onChanged, onD
               <Fact label="Saved vs. no extra">{extraScenario.interest_saved > 0 ? <span className="text-sage" data-privacy="blur">{fmtEUR(extraScenario.interest_saved)}</span> : '—'}</Fact>
             </dl>
           )}
-          <p className="text-[12px] text-ink-muted mt-3">Each December; the rate after the fixed period stays as assumed.</p>
+          <p className="text-[12px] text-ink-muted mt-3">Assumes annual December payment until fixed rate ends.</p>
         </section>
 
         {loan.fixed_until && followup != null && (
@@ -232,7 +234,6 @@ export default function LoanDetail({ loanId, onBack, onOpenAsset, onChanged, onD
                 <Fact label={`Interest after ${new Date(loan.fixed_until).getFullYear()}`}><span data-privacy="blur">{fmtEUR(rateScenario.interest_after_fixed)}</span></Fact>
               </dl>
             )}
-            <p className="text-[12px] text-ink-muted mt-3">A forward loan can lock a rate up to five years before the fixed period ends.</p>
           </section>
         )}
       </div>
@@ -244,7 +245,7 @@ export default function LoanDetail({ loanId, onBack, onOpenAsset, onChanged, onD
             <span className={`apple-chip ${loan.matched_count >= loan.due_count ? 'border-sage text-sage' : 'border-amber text-amber'}`}>{loan.matched_count} of {loan.due_count} matched</span>
           </div>
           {payments.length === 0 ? (
-            <p className="text-[13px] text-ink-muted">No matching bank payments yet. Instalments are matched by exact amount within a week of the due date{loan.payment_account_id ? ' on the chosen account' : ''}; unmatched ones count as paid from untracked money.</p>
+            <p className="text-[13px] text-ink-muted">No matching bank payments yet (matched by amount within 7 days of due date{loan.payment_account_id ? ' on the selected account' : ''}).</p>
           ) : (
             <div className="overflow-x-auto rounded-apple border border-divider" role="region" tabIndex={0} aria-label="Matched loan payments">
               <table className="apple-table min-w-[380px]">
@@ -279,7 +280,7 @@ export default function LoanDetail({ loanId, onBack, onOpenAsset, onChanged, onD
 
         {next && (
           <section aria-labelledby="l-count" className={cardCls}>
-            <h3 id="l-count" className={`${cardTitleCls} mb-3`}>How each payment counts</h3>
+            <h3 id="l-count" className={`${cardTitleCls} mb-3`}>Next payment split</h3>
             <div role="img" aria-label={`Interest ${fmtPct(interestShare, { digits: 0 })} and principal ${fmtPct(100 - interestShare, { digits: 0 })} of the next payment`} className="flex h-3 rounded-[2px] overflow-hidden gap-0.5 bg-divider">
               <div className="bg-claret" style={{ width: `${interestShare}%` }} />
               <div className="bg-forest" style={{ width: `${100 - interestShare}%` }} />
@@ -288,11 +289,9 @@ export default function LoanDetail({ loanId, onBack, onOpenAsset, onChanged, onD
               <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-[2px] bg-claret" /><span data-privacy="blur">{fmtEUR(next.interest, cents)}</span> interest ({fmtPct(interestShare, { digits: 0 })})</span>
               <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-[2px] bg-forest" /><span data-privacy="blur">{fmtEUR(next.principal, cents)}</span> principal ({fmtPct(100 - interestShare, { digits: 0 })})</span>
             </div>
-            <ul className="mt-4 pl-4 list-disc text-[13px] text-ink-body space-y-1.5">
-              <li><strong className="text-ink">Interest</strong> is a cost: Cashflow books it under housing, and net worth goes down by it.</li>
-              <li><strong className="text-ink">Principal</strong> is saving: cash turns into what's yours, net worth is unchanged.</li>
-              <li>Savings rate counts the principal as saved.</li>
-            </ul>
+            <p className="mt-3 text-[12px] text-ink-muted">
+              Interest is booked as housing cost; principal counts as saving.
+            </p>
           </section>
         )}
       </div>

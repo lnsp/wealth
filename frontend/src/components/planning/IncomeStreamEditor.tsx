@@ -97,7 +97,7 @@ export default function IncomeStreamEditor({ stream, onSave, onCancel }: Props) 
         </>)}
 
         {s.kind === 'rsu_refresh' && (<>
-          <NumberField label="Grant value" unit="USD" value={s.amount} onValueChange={v => set({ amount: Math.max(0, v), currency: 'USD' })} hint="Fixed in USD: the share count is set at the grant price." />
+          <NumberField label="Grant value" unit="USD" value={s.amount} onValueChange={v => set({ amount: Math.max(0, v), currency: 'USD' })} hint="Fixed USD value at grant." />
           <MonthSelect label="Granted every" value={s.month} onChange={v => set({ month: v })} />
           <NumberField label="Grant value grows" unit="% / year" value={pct(s.growth)} onValueChange={v => set({ growth: v / 100 })} />
           <SelectField label="Vests over" value={String(s.vest_months ?? 48)} onChange={e => {
@@ -126,7 +126,7 @@ export default function IncomeStreamEditor({ stream, onSave, onCancel }: Props) 
             <option value={0}>None</option>
             <option value={12}>12 months</option>
           </SelectField>
-          <NumberField label="First modelled grant" unit="year" integer value={s.first_year ?? 0} onValueChange={v => set({ first_year: v > 0 ? v : null })} hint="0: the next grant month. A real grant in a later import replaces that year’s refresh." />
+          <NumberField label="First modelled grant" unit="year" integer value={s.first_year ?? 0} onValueChange={v => set({ first_year: v > 0 ? v : null })} hint="0 = next grant month; overridden by imported grants." />
         </>)}
 
         {s.kind === 'one_off' && (
@@ -135,7 +135,7 @@ export default function IncomeStreamEditor({ stream, onSave, onCancel }: Props) 
 
         <Field label={s.kind === 'one_off' ? 'Paid on' : 'Starts'} type="date" value={s.start_date} onChange={e => set({ start_date: e.target.value })} />
         {s.kind !== 'one_off' && (
-          <Field label="Ends" type="date" value={s.end_date ?? ''} onChange={e => set({ end_date: e.target.value || null })} hint="Empty: until your FIRE date or retirement." />
+          <Field label="Ends" type="date" value={s.end_date ?? ''} onChange={e => set({ end_date: e.target.value || null })} hint="Blank = until FIRE or retirement." />
         )}
       </div>
 
@@ -161,7 +161,7 @@ export default function IncomeStreamEditor({ stream, onSave, onCancel }: Props) 
       {s.kind === 'salary' && (
         <div className="mt-5">
           <p className="label-caps mb-2">Step changes</p>
-          <p className="mb-3 text-[13px] text-ink-body">A promotion, a new job, or 0 € for unpaid leave. Raises continue from the new amount.</p>
+          <p className="mb-3 text-[13px] text-ink-body">Promotions, role changes, or 0 € for unpaid leave.</p>
           <div className="flex flex-col gap-3">
             {s.steps.map((st, i) => (
               <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-3">

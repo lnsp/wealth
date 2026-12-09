@@ -55,7 +55,7 @@ export default function InsuranceInventory() {
   const update = (idx: number, patch: Partial<Policy>) => persist(insurancePolicies.map((p, i) => (i === idx ? { ...p, ...patch } : p)));
   const remove = async (idx: number) => {
     const name = policyLabel(insurancePolicies[idx].type);
-    if (!(await confirm({ title: `Remove “${name}”?`, body: 'The provider, cost and cover you entered for this policy will be deleted.', confirmLabel: 'Remove policy' }))) return;
+    if (!(await confirm({ title: `Remove “${name}”?`, body: 'Removed from this browser.', confirmLabel: 'Remove policy' }))) return;
     persist(insurancePolicies.filter((_, i) => i !== idx));
   };
 
@@ -63,7 +63,7 @@ export default function InsuranceInventory() {
 
   return (
     <>
-      <Section id="insurance" title="Insurance Inventory" subtitle="Your policies with their yearly cost, cover and renewal date. Saved in this browser only.">
+      <Section id="insurance" title="Insurance Inventory" subtitle="Saved in this browser only.">
         <div className="flex flex-wrap gap-2">
           {POLICY_TYPES.map(p => (
             <AddChip key={p.type} onClick={() => add(p.type)}>{p.label}</AddChip>
@@ -74,7 +74,7 @@ export default function InsuranceInventory() {
           <div className="mt-4">
             <EmptyState
               title="No policies yet"
-              message="Add your insurance policies to track what they cost and to check for gaps in your cover."
+              message="Add policies to track annual cost and coverage gaps."
               action={{ label: 'Add personal liability', onClick: () => add('Haftpflicht') }}
             />
           </div>
@@ -153,30 +153,30 @@ export default function InsuranceInventory() {
         const sumOf = (t: string, key: 'annual_cost' | 'coverage') => insurancePolicies.filter(p => p.type === t).reduce((s, p) => s + (p[key] || 0), 0);
         const warnings: { title: string; detail: string }[] = [];
         if (hasType('Unfall') && hasType('BU')) {
-          warnings.push({ title: 'Accident insurance may be redundant', detail: `With disability insurance in place, accident insurance (Unfallversicherung) adds little. Cancelling it would save ${fmtEUR(sumOf('Unfall', 'annual_cost'))} a year.` });
+          warnings.push({ title: 'Accident insurance may be redundant', detail: `Overlaps with disability cover (saves ${fmtEUR(sumOf('Unfall', 'annual_cost'))}/yr).` });
         }
         if (hasType('Hausrat')) {
           const hausratCoverage = sumOf('Hausrat', 'coverage');
           if (hausratCoverage > 100_000) {
-            warnings.push({ title: 'Home contents cover looks high', detail: `${fmtEUR(hausratCoverage)} may be more than your household contents are worth. Check that the sum insured reflects reality.` });
+            warnings.push({ title: 'Home contents cover looks high', detail: `${fmtEUR(hausratCoverage)} exceeds typical household contents value.` });
           }
         }
         if (hasType('Rechtsschutz')) {
           const rechtsschutzCost = sumOf('Rechtsschutz', 'annual_cost');
           if (rechtsschutzCost > 500) {
-            warnings.push({ title: 'Legal expenses insurance is expensive', detail: `${fmtEUR(rechtsschutzCost)} a year is above average (over 500 €). Compare quotes, or check whether your employer provides legal cover.` });
+            warnings.push({ title: 'Legal expenses insurance is expensive', detail: `${fmtEUR(rechtsschutzCost)}/yr exceeds the typical 500 € benchmark.` });
           }
         }
 
         return (
-          <Section id="coverage" title="Coverage Analysis" subtitle="Your policies checked against common rules of thumb for the five essential covers.">
+          <Section id="coverage" title="Coverage Analysis" subtitle="Checked against standard German coverage benchmarks.">
             <MetricGrid>
               <MetricCard
                 className="col-span-2"
                 label="Protection score"
                 money={false}
                 value={`${protectionScore} of 100`}
-                sublabel={`${adequate} of ${total} essential covers adequate. Each adequate cover scores 20, each partial one 10.`}
+                sublabel={`${adequate} of ${total} adequate (20 pts each, 10 partial)`}
               />
             </MetricGrid>
             <ProgressBar className="mt-3" value={protectionScore} label="Protection score" />
@@ -222,9 +222,8 @@ export default function InsuranceInventory() {
 
             <Assumptions>
               <p>
-                Net income is estimated as the gross income from Your Profile minus your {fmtPct(marginalRate, { digits: 0 })} marginal tax rate, which understates it; treat the disability figure as a lower bound.
+                Net income estimated from gross minus {fmtPct(marginalRate, { digits: 0 })} marginal rate (conservative lower bound for disability cover). Adequate ≥ 80 % of benchmark, partial ≥ 50 %.
               </p>
-              <p>A cover counts as adequate from 80 % of the rule of thumb and as partial from 50 %.</p>
             </Assumptions>
           </Section>
         );

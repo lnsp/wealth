@@ -45,21 +45,21 @@ export default function HumanCapital() {
     <Section
       id="human-capital"
       title="Human Capital"
-      subtitle="What your future earnings are worth today, compared with the money you have already built up."
+      subtitle="Present value of future earnings vs. financial capital."
     >
       {!ready ? (
         <EmptyState
           title={grossIncome <= 0 ? 'Gross income needed' : 'Retirement age needed'}
           message={grossIncome <= 0
-            ? 'Enter your gross income in Your Profile at the top of this page to value your future earnings.'
-            : 'Your retirement age in Your Profile must be higher than your current age.'}
+            ? 'Enter gross income in Your Profile above.'
+            : 'Retirement age must exceed your current age.'}
           action={{ label: 'Go to Your Profile', href: '#profile' }}
         />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3">
             {!schedule.incomes && <NumberField label="Salary growth" unit="% p.a." value={salaryGrowthPct} onValueChange={setSalaryGrowthPct} />}
-            <NumberField label="Discount rate" unit="% p.a." value={discountPct} onValueChange={setDiscountPct} hint="How much less a euro earned next year is worth today." />
+            <NumberField label="Discount rate" unit="% p.a." value={discountPct} onValueChange={setDiscountPct} />
             <NumberField label="Portfolio growth" unit="% p.a." value={portfolioGrowthPct} onValueChange={setPortfolioGrowthPct} />
           </div>
 
@@ -67,22 +67,22 @@ export default function HumanCapital() {
             <MetricCard
               label="Human capital"
               value={fmtEUR(humanCapital)}
-              sublabel={`Gross earnings over ${yearsToRetire} ${yearsToRetire === 1 ? 'year' : 'years'} to retirement, in today’s value`}
+              sublabel={`PV of gross earnings (${yearsToRetire} ${yearsToRetire === 1 ? 'yr' : 'yrs'})`}
             />
-            <MetricCard label="Financial capital" value={fmtEUR(financialCapital)} sublabel="Your cash and investments today" />
+            <MetricCard label="Financial capital" value={fmtEUR(financialCapital)} sublabel="Investable wealth today" />
             <MetricCard
               label="Crossover age"
               money={false}
               value={crossoverAge ?? 'Not before retirement'}
-              sublabel="When financial capital overtakes remaining human capital"
+              sublabel="Financial > human capital"
             />
           </MetricGrid>
 
           <SubHeading className="mt-6">Human and financial capital by age</SubHeading>
           <p className="mt-1 text-[13px] text-ink-muted">
             {schedule.incomes
-              ? <>Earnings and savings come from your income streams on the Income tab.</>
-              : <>Financial capital assumes you invest the <span data-privacy="blur">{fmtEUR(monthlyContrib)}</span> monthly budget from Your Profile.</>}
+              ? 'Uses streams from the Income tab.'
+              : <>Assumes <span data-privacy="blur">{fmtEUR(monthlyContrib)}</span>/mo budget from Your Profile.</>}
           </p>
           <EChartWrapper
             option={{

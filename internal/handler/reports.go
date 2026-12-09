@@ -531,8 +531,8 @@ func buildReportData(in reportInputs) ReportData {
 		}
 		sort.Strings(curs)
 		out.Warnings = append(out.Warnings, fmt.Sprintf(
-			"No exchange rate for %s, so amounts in %s are left out of the totals.",
-			strings.Join(curs, ", "), strings.Join(curs, ", ")))
+			"No exchange rate for %s; those amounts are excluded from totals.",
+			strings.Join(curs, ", ")))
 	}
 	return out
 }

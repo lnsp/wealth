@@ -62,7 +62,7 @@ export default function LiabilityAmortization() {
     <Section
       id="liabilities"
       title="Liability Amortization"
-      subtitle="What you still owe on each loan, what it will cost in interest and when it is paid off."
+      subtitle="Balances, remaining interest, and payoff schedule."
     >
       {loading && <LoadingState message="Loading loans" lines={3} />}
       {error && <ErrorState message="Your loans couldn’t be loaded." details={error} onRetry={load} />}
@@ -70,7 +70,7 @@ export default function LiabilityAmortization() {
       {!loading && !error && loans.length === 0 && liabilities.length === 0 && (
         <EmptyState
           title="No loans or liabilities"
-          message="Loans you record against a property or other asset appear here with their repayment schedule."
+          message="Add loans under Net Worth → Assets to view payoff schedules."
           action={{ label: 'Go to Net Worth', href: '/' }}
         />
       )}
@@ -98,18 +98,18 @@ export default function LiabilityAmortization() {
                   label="Interest still to pay"
                   value={fmtEUR(remainingInterest)}
                   sublabel={fromSchedule
-                    ? `From ${currentYear} on, per the loan’s repayment schedule`
+                    ? `From ${currentYear} schedule`
                     : est.interestOnly
-                      ? 'Over 25 years: the payment only covers interest'
+                      ? 'Interest-only (25-yr estimate)'
                       : loan.followup_rate != null && loan.months_left_fixed != null
-                        ? `At the current payment; ${fmtPct(loan.followup_rate * 100, { digits: 2 })} after the fixed-rate period`
-                        : 'At the current rate and payment until paid off'}
+                        ? `${fmtPct(loan.followup_rate * 100, { digits: 2 })} after fixed period`
+                        : 'Current rate & payment'}
                 />
                 <MetricCard
                   label="Paid off"
                   money={false}
                   value={payoffLabel}
-                  sublabel={loan.payoff_date ? undefined : est.interestOnly ? 'The balance does not shrink' : 'From today, at the current rate and payment'}
+                  sublabel={loan.payoff_date ? undefined : est.interestOnly ? 'Balance unchanged' : 'At current rate & payment'}
                 />
               </MetricGrid>
             </div>
@@ -120,8 +120,7 @@ export default function LiabilityAmortization() {
           <div>
             <SubHeading>Liability accounts without loan terms</SubHeading>
             <p className="mt-1 text-[13px] text-ink-muted">
-              No interest rate or term is recorded for {liabilities.length === 1 ? 'this account' : 'these accounts'}, so the figures below assume the rate and term you set here.
-              Record the loan under Net Worth to use its real terms.
+              Estimated using the assumed rate and term below. Add loan terms under Net Worth to use actual schedules.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-4">
               <NumberField label="Assumed interest rate" unit="% p.a." value={assumedRate} onValueChange={v => setAssumedRate(Math.max(0, v))} />
@@ -149,7 +148,7 @@ export default function LiabilityAmortization() {
                       <MetricCard label="Outstanding" value={fmtEUR(principal)} />
                       <MetricCard label="Monthly payment" value={fmtEUR(monthlyPayment)} sublabel={assumption} />
                       <MetricCard label="Total interest" value={fmtEUR(totalInterest)} sublabel={assumption} />
-                      <MetricCard label="Paid off" money={false} value={`in ${fmtNum(termYears)} years`} sublabel="The assumed term" />
+                      <MetricCard label="Paid off" money={false} value={`in ${fmtNum(termYears)} years`} />
                     </MetricGrid>
                   </div>
                 );

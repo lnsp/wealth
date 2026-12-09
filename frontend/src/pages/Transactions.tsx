@@ -272,7 +272,7 @@ export default function Transactions() {
     } catch {
       // Revert on failure — UI is optimistic.
       setTransactions(prev => prev.map(x => x.id === t.id ? { ...x, category: t.category } : x));
-      setCategoryError(`The category for ${displayName(t)} could not be saved. It was reset to its previous value.`);
+      setCategoryError(`Could not save category for ${displayName(t)}.`);
     }
   };
 
@@ -608,7 +608,6 @@ export default function Transactions() {
             <p className="mt-2.5 text-[12px] text-ink-muted text-center">
               Showing {fmtNum(rangeStart)}–{fmtNum(rangeEnd)} of {fmtNum(total)}
               {filtersActive && filterSummary ? ` ${filterSummary}` : ''}.
-              {isMonth && ' Change the month above to go further back.'}
             </p>
           </div>
         )}

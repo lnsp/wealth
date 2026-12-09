@@ -73,15 +73,15 @@ export default function ContributionRouter() {
   }
   if (hasRiester && riester.own > 0) {
     const alloc = takeFromBudget(riester.own / 12);
-    if (alloc > 0) tiers.push({ label: 'Riester pension', short: 'Riester', monthly: alloc, benefit: `About ${fmtPct(riester.supportPct, { digits: 0 })} of the ${fmtEUR(RIESTER_MAX)} a year comes from allowances and tax relief`, liquidity: 'From age 62', color: tc.sage });
+    if (alloc > 0) tiers.push({ label: 'Riester pension', short: 'Riester', monthly: alloc, benefit: `~${fmtPct(riester.supportPct, { digits: 0 })} from allowances and tax relief`, liquidity: 'From age 62', color: tc.sage });
   }
   if (hasRurup && rurupLimit > 0) {
     const alloc = takeFromBudget(rurupLimit / 12);
-    if (alloc > 0) tiers.push({ label: 'Rürup pension', short: 'Rürup', monthly: alloc, benefit: `${fmtPct(marginalRate, { digits: 0 })} tax relief now; payouts are taxed later`, liquidity: 'From age 62', color: tc.gold });
+    if (alloc > 0) tiers.push({ label: 'Rürup pension', short: 'Rürup', monthly: alloc, benefit: `${fmtPct(marginalRate, { digits: 0 })} tax deduction (taxed in retirement)`, liquidity: 'From age 62', color: tc.gold });
   }
   const brokerageMonthly = monthlyBudget > 0 ? remainingBudget : 0;
   if (brokerageMonthly > 0 || tiers.length === 0) {
-    tiers.push({ label: 'Brokerage account', short: 'Brokerage', monthly: brokerageMonthly, benefit: 'About 18,5 % tax on the gain in equity funds', liquidity: 'Anytime', color: tc.walnut });
+    tiers.push({ label: 'Brokerage account', short: 'Brokerage', monthly: brokerageMonthly, benefit: '~18,5 % tax on equity-fund gains', liquidity: 'Anytime', color: tc.walnut });
   }
 
   const waterfallOption = {
@@ -117,12 +117,12 @@ export default function ContributionRouter() {
     <Section
       id="contribution-router"
       title="Contribution Router"
-      subtitle="Where each month’s savings should go first, given your accounts and tax rate."
+      subtitle="Priority order for monthly contributions."
     >
       {monthlyBudget <= 0 ? (
         <EmptyState
           title="Monthly budget needed"
-          message="Enter your monthly budget in Your Profile at the top of this page to see how to split it."
+          message="Enter a monthly budget in Your Profile above."
           action={{ label: 'Go to Your Profile', href: '#profile' }}
         />
       ) : (
@@ -163,26 +163,13 @@ export default function ContributionRouter() {
 
           <Assumptions>
             <p>
-              Uses the <span data-privacy="blur">{fmtEUR(monthlyBudget)}</span> monthly budget, {fmtPct(marginalRate, { digits: 0 })} marginal tax rate and {numChildren} {numChildren === 1 ? 'child' : 'children'} from Your Profile.
+              Reserve target: {fmtNum(reserveMonths)} months of FIRE expenses{monthlyExpenses > 0 ? <> (<span data-privacy="blur">{fmtEUR(reserveTarget)}</span>, max 20 % of budget)</> : ' (unset)'}.
             </p>
             <p>
-              Emergency reserve: {fmtNum(reserveMonths)} months of expenses
-              {monthlyExpenses > 0
-                ? <> (<span data-privacy="blur">{fmtEUR(reserveTarget)}</span>, from the annual expenses in the FIRE Calculator), filled with at most 20 % of the budget.</>
-                : <>. No annual expenses are entered in the FIRE Calculator, so no reserve is planned.</>}
+              2026 caps: bAV {fmtEUR(BAV_TAX_FREE_2026)} tax-free ({fmtEUR(BAV_SV_FREE_2026)} SV-free, min. {fmtEUR(BAV_MIN_SUBSIDY_ANNUAL)} employer match; max 30 % of budget); Riester {fmtEUR(RIESTER_MAX)} incl. <span data-privacy="blur">{fmtEUR(riester.zulagen)}</span> Zulagen (<span data-privacy="blur">{fmtEUR(riester.own)}</span> own); Rürup {fmtEUR(RUERUP_CAP_2026)} less statutory pension{grossIncome > 0 ? <> (<span data-privacy="blur">{fmtEUR(rurupLimit)}</span> left)</> : ''}.
             </p>
             <p>
-              Yearly maximums for 2026: company pension {fmtEUR(BAV_TAX_FREE_2026)} tax-free (at most 30 % of the budget; the first {fmtEUR(BAV_SV_FREE_2026)} also free of social security,
-              on which your employer must add at least {fmtEUR(BAV_MIN_SUBSIDY_ANNUAL)}).
-              Riester {fmtEUR(RIESTER_MAX)} including the <span data-privacy="blur">{fmtEUR(riester.zulagen)}</span> of allowances, so you pay <span data-privacy="blur">{fmtEUR(riester.own)}</span>.
-              Rürup {fmtEUR(RUERUP_CAP_2026)}, minus the statutory pension contributions you and your employer pay
-              {grossIncome > 0
-                ? <> (<span data-privacy="blur">{fmtEUR(RUERUP_CAP_2026 - rurupLimit)}</span> on your gross income), leaving <span data-privacy="blur">{fmtEUR(rurupLimit)}</span></>
-                : <> — enter your gross income in Your Profile to subtract them</>}.
-            </p>
-            <p>
-              Tax relief uses your marginal rate without solidarity surcharge or church tax. Rürup and Riester payouts are taxed in full later, so part of the relief is only a deferral.
-              Only account types you already have are included; whatever is left goes to the brokerage account.
+              Active account types only; tax relief at {fmtPct(marginalRate, { digits: 0 })} marginal rate (excl. Soli/church tax). Remainder routes to brokerage.
             </p>
           </Assumptions>
         </>

@@ -98,7 +98,7 @@ export default function LifeEventSimulator() {
   };
   const remove = async (i: number) => {
     const ev = events[i];
-    if (!(await confirm({ title: `Remove “${ev.label}”?`, body: 'The values you entered for this event will be lost.', confirmLabel: 'Remove event' }))) return;
+    if (!(await confirm({ title: `Remove “${ev.label}”?`, body: 'This event will be removed from the simulation.', confirmLabel: 'Remove event' }))) return;
     setEvents(prev => prev.filter((_, j) => j !== i));
   };
 
@@ -159,7 +159,7 @@ export default function LifeEventSimulator() {
     <Section
       id="life-events"
       title="Life Event Simulator"
-      subtitle="See how a major life event would change your cash and investments over the next 30 years."
+      subtitle="30-year impact on investable wealth."
     >
       <div className="flex flex-wrap gap-2">
         {TEMPLATES.map(t => (
@@ -171,7 +171,7 @@ export default function LifeEventSimulator() {
         <div className="mt-4">
           <EmptyState
             title="No events yet"
-            message="Add an event above, adjust its amounts, then simulate the effect on your cash and investments."
+            message="Add an event above to model its 30-year impact."
             action={{ label: 'Add a home purchase', onClick: () => addEvent(TEMPLATES[0]) }}
           />
         </div>
@@ -247,7 +247,7 @@ export default function LifeEventSimulator() {
               label="Effect after 30 years"
               tone={netImpact > 0 ? 'positive' : netImpact < 0 ? 'negative' : 'neutral'}
               value={fmtEUR(netImpact, { sign: true })}
-              sublabel="Cash and investments with events minus without"
+              sublabel="With vs. without events"
             />
             <MetricCard
               label="Financial independence"
@@ -255,8 +255,8 @@ export default function LifeEventSimulator() {
               tone={fireTone}
               value={fireValue}
               sublabel={fireKnown
-                ? <>Against the FIRE Calculator’s target{(result.fire_target ?? 0) > 0 && <> (<span data-privacy="blur">{fmtEUR(result.fire_target ?? 0)}</span> in today’s money)</>}</>
-                : 'Enter your annual expenses in the FIRE Calculator to see the effect on your independence date'}
+                ? <>vs. FIRE target{(result.fire_target ?? 0) > 0 && <> (<span data-privacy="blur">{fmtEUR(result.fire_target ?? 0)}</span> in today’s €)</>}</>
+                : 'Set annual expenses in FIRE Calculator'}
             />
           </MetricGrid>
 
@@ -322,8 +322,7 @@ export default function LifeEventSimulator() {
             );
           })()}
           <p className="mt-2 text-[13px] text-ink-muted">
-            Assumes contributions of <span data-privacy="blur">{fmtEUR(contrib)}</span> a month and {fmtPct(ret)} growth a year — the values from the FIRE Calculator.
-            A home or car you buy and the loan for it are not included: a down payment shows as money leaving your cash and investments.
+            Assumes <span data-privacy="blur">{fmtEUR(contrib)}</span>/mo contributions and {fmtPct(ret)} p.a. return (from FIRE Calculator). Excludes physical assets and associated loans.
           </p>
 
           {(result.execution_plans ?? []).map((plan, pi) => (
@@ -352,8 +351,7 @@ export default function LifeEventSimulator() {
                     <MetricCard label="Received after tax" value={fmtEUR(plan.total_proceeds ?? 0)} />
                   </MetricGrid>
                   <p className="mt-2 text-[13px] text-ink-muted">
-                    Within each depot the oldest shares must be sold first (FIFO); across depots and securities the sale with the least tax per euro raised comes first.
-                    The saver’s allowance is not counted, in case it is already used.
+                    FIFO within each depot; lowest tax per euro raised across depots. Excludes Sparer-Pauschbetrag.
                   </p>
                 </>
               )}
@@ -364,8 +362,7 @@ export default function LifeEventSimulator() {
                     <MetricCard label="Spread over 12 months" value={fmtEUR(plan.dca_10y ?? 0)} sublabel="Value after 10 years" />
                   </MetricGrid>
                   <p className="mt-3 text-[13px] text-ink-body">
-                    Investing all at once ends {fmtPct(Math.abs(plan.lump_sum_edge_pct ?? 0))} {(plan.lump_sum_edge_pct ?? 0) >= 0 ? 'ahead of' : 'behind'} spreading it out after 10 years.
-                    Historically, investing at once has come out ahead about two times in three.
+                    Lump-sum ends {fmtPct(Math.abs(plan.lump_sum_edge_pct ?? 0))} {(plan.lump_sum_edge_pct ?? 0) >= 0 ? 'ahead of' : 'behind'} 12-month DCA after 10 years.
                   </p>
                 </>
               )}

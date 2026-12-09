@@ -264,9 +264,9 @@ function SecurityDetailPanel({ detail }: { detail: SecurityDetail }) {
       </p>
 
       <MetricGrid>
-        <MetricCard label="Market value" value={fmtEUR(detail.total_value)} sublabel={`Cost basis ${fmtEUR(detail.total_cost)} · average cost at purchase-date rates`} />
-        <MetricCard label="Unrealised gain" value={fmtEUR(detail.unrealized_pl, { sign: true })} tone={toneOf(detail.unrealized_pl)} sublabel="Market value minus cost, in EUR; includes currency moves since purchase" />
-        <MetricCard label="Weight" value={fmtPct(detail.weight_pct)} money={false} sublabel="Share of all holdings" />
+        <MetricCard label="Market value" value={fmtEUR(detail.total_value)} sublabel={`Cost basis ${fmtEUR(detail.total_cost)}`} />
+        <MetricCard label="Unrealised gain" value={fmtEUR(detail.unrealized_pl, { sign: true })} tone={toneOf(detail.unrealized_pl)} sublabel="In EUR, incl. FX" />
+        <MetricCard label="Weight" value={fmtPct(detail.weight_pct)} money={false} />
         <MetricCard label="Units" value={fmtQty(detail.total_quantity)} money={false} sublabel="Across all accounts" />
       </MetricGrid>
 
@@ -276,8 +276,7 @@ function SecurityDetailPanel({ detail }: { detail: SecurityDetail }) {
           <p className="text-[12px] text-ink-muted mt-1 mb-2">
             {[avgCost > 0 ? `Dashed line: average cost ${fmtEUR(avgCost, { cents: true })}${paidAvg}` : null,
               buyMarkers.length > 0 ? '● purchases' : null,
-              sellMarkers.length > 0 ? '◆ sales' : null,
-              'each price at that day’s ECB rate'].filter(Boolean).join(' · ')}
+              sellMarkers.length > 0 ? '◆ sales' : null].filter(Boolean).join(' · ')}
           </p>
           <EChartWrapper option={{
             grid: { left: 4, right: 16, top: 12, bottom: 4, containLabel: true },
@@ -345,8 +344,8 @@ function SecurityDetailPanel({ detail }: { detail: SecurityDetail }) {
 
       {/* Product switch comparison */}
       <div>
-        <SubHeading>What if I had bought a different product?</SubHeading>
-        <p className="text-[12px] text-ink-muted mt-1 mb-3">Puts the money of the units you still hold (each purchase or RSU vest, first in first out) into another security on the same dates, and estimates the tax cost of switching today.</p>
+        <SubHeading>Compare with another security</SubHeading>
+        <p className="text-[12px] text-ink-muted mt-1 mb-3">Replays open lots (FIFO) into another security and estimates the tax cost of switching today.</p>
         <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); compare(); }}>
           <Field
             label="Alternative ISIN"
@@ -371,8 +370,8 @@ function SecurityDetailPanel({ detail }: { detail: SecurityDetail }) {
                 label="Alternative"
                 value={fmtEUR(switchResult.alternative_value)}
                 sublabel={switchResult.lots_shifted && switchResult.compare_from
-                  ? `Same money, value today · ${fmtNum(switchResult.lots_shifted)} of ${fmtNum(switchResult.lots ?? 0)} purchases predate the price history and are compared from ${fmtDate(switchResult.compare_from)}`
-                  : 'Same money on the same dates, value today'}
+                  ? `${fmtNum(switchResult.lots_shifted)}/${fmtNum(switchResult.lots ?? 0)} lots compared from ${fmtDate(switchResult.compare_from)}`
+                  : 'Same cash flows, value today'}
               />
               <MetricCard
                 label="Difference"
@@ -389,7 +388,7 @@ function SecurityDetailPanel({ detail }: { detail: SecurityDetail }) {
             )}
 
             {switchResult.private_sale && (
-              <p className="text-[13px] text-ink-body">Crypto and physical gold are private sales (§ 23 EStG): tax-free after one year, otherwise taxed at your personal income-tax rate, which isn’t estimated here.</p>
+              <p className="text-[13px] text-ink-body">Private sale (§ 23 EStG): tax-free after 1 year, otherwise personal income-tax rate (not estimated).</p>
             )}
             {switchResult.unrealized_gain > 0 && !switchResult.private_sale && (
               <div>
@@ -415,46 +414,42 @@ function SecurityDetailPanel({ detail }: { detail: SecurityDetail }) {
                   <dd className="text-right text-ink"><Money>{fmtEUR(switchResult.net_proceeds)}</Money></dd>
                 </dl>
                 {switchResult.break_even_years > 0 ? (
-                  <p className="text-[13px] text-ink-muted mt-2">Break-even: about {fmtNum(switchResult.break_even_years, switchResult.break_even_years % 1 === 0 ? 0 : 1)} {switchResult.break_even_years === 1 ? 'year' : 'years'} for the alternative to recover the tax cost.</p>
+                  <p className="text-[13px] text-ink-muted mt-2">Break-even: ~{fmtNum(switchResult.break_even_years, switchResult.break_even_years % 1 === 0 ? 0 : 1)} {switchResult.break_even_years === 1 ? 'year' : 'years'}.</p>
                 ) : switchResult.difference_eur < 0 && switchResult.tax_on_switch > 0 ? (
-                  <p className="text-[13px] text-ink-body mt-2 flex flex-wrap items-center gap-2"><Chip tone="danger">No break-even</Chip> The alternative has historically underperformed, so the tax cost would not be recovered.</p>
+                  <p className="text-[13px] text-ink-body mt-2 flex flex-wrap items-center gap-2"><Chip tone="danger">No break-even</Chip> Tax cost would not be recovered.</p>
                 ) : null}
               </div>
             )}
 
             <div>
-              <SubHeading className="mb-2">Ways to switch</SubHeading>
+              <SubHeading className="mb-2">Switch options</SubHeading>
               {switchResult.difference_eur < 0 && switchResult.unrealized_gain >= 0 ? (
-                <p className="text-[13px] text-ink-body">No switch suggested: the alternative has historically underperformed by <Money>{fmtEUR(Math.abs(switchResult.difference_eur))}</Money>.</p>
+                <p className="text-[13px] text-ink-body">Alternative trailed by <Money>{fmtEUR(Math.abs(switchResult.difference_eur))}</Money>.</p>
               ) : (
                 <ol className="list-decimal pl-5 flex flex-col gap-2 text-[13px] text-ink-body">
                   <li>
-                    <span className="font-medium text-ink">Redirect future contributions.</span>{' '}
-                    Stop buying the current product and invest new money in the alternative. No tax event; the transition happens gradually.
+                    <span className="font-medium text-ink">Redirect new contributions</span> to the alternative (no tax event).
                   </li>
                   {switchResult.tax_on_switch > 1000 && switchResult.allowance != null && switchResult.tax_rate != null && (
                     <li>
-                      <span className="font-medium text-ink">Split the sale across two tax years.</span>{' '}
-                      Sell about <Money>{fmtEUR(switchResult.current_value / 2)}</Money> per year to use the Sparer-Pauschbetrag (saver’s allowance, <Money>{fmtEUR(switchResult.allowance)}</Money> a year) twice, saving roughly <Money>{fmtEUR(Math.min(switchResult.allowance, switchResult.taxable_gain) * switchResult.tax_rate)}</Money>.
+                      <span className="font-medium text-ink">Split across two tax years:</span>{' '}
+                      sell ~<Money>{fmtEUR(switchResult.current_value / 2)}</Money>/yr to use the <Money>{fmtEUR(switchResult.allowance)}</Money> Sparer-Pauschbetrag twice (saves ~<Money>{fmtEUR(Math.min(switchResult.allowance, switchResult.taxable_gain) * switchResult.tax_rate)}</Money>).
                     </li>
                   )}
                   {switchResult.unrealized_gain < 0 && !switchResult.private_sale && (
                     <li>
-                      <span className="font-medium text-ink">Harvest the loss.</span>{' '}
-                      Selling realises <Money>{fmtEUR(switchResult.harvest_loss ?? 0)}</Money> of tax-relevant loss
-                      {switchResult.teilfreistellung > 0 ? ' (after the partial exemption)' : ''}.{' '}
-                      {switchResult.loss_pot === 'stock'
-                        ? 'As a loss on shares it only offsets gains from selling shares.'
-                        : 'It offsets any capital income.'}{' '}
+                      <span className="font-medium text-ink">Harvest the loss:</span>{' '}
+                      realises <Money>{fmtEUR(switchResult.harvest_loss ?? 0)}</Money>{switchResult.teilfreistellung > 0 ? ' (after Teilfreistellung)' : ''}{' '}
+                      in the {switchResult.loss_pot === 'stock' ? 'share' : 'general'} loss pot
                       {(switchResult.harvest_tax_now ?? 0) > 0
-                        ? <>Against this year’s income it saves about <Money>{fmtEUR(switchResult.harvest_tax_now ?? 0)}</Money> of tax now; the rest carries forward.</>
-                        : 'Nothing taxed this year to offset, so it carries forward to future gains.'}
+                        ? <> (saves ~<Money>{fmtEUR(switchResult.harvest_tax_now ?? 0)}</Money> now; remainder carries forward).</>
+                        : ' (carries forward).'}
                     </li>
                   )}
                   {switchResult.unrealized_gain >= 0 && switchResult.tax_on_switch <= 1000 && switchResult.tax_on_switch > 0 && (
                     <li>
-                      <span className="font-medium text-ink">Switch in one go.</span>{' '}
-                      A tax cost of <Money>{fmtEUR(switchResult.tax_on_switch)}</Money> is modest; a single switch may be simpler than a gradual one.
+                      <span className="font-medium text-ink">Switch in one step:</span>{' '}
+                      estimated tax <Money>{fmtEUR(switchResult.tax_on_switch)}</Money>.
                     </li>
                   )}
                 </ol>
@@ -597,21 +592,21 @@ export default function Portfolio() {
       <MetricCard
         label={fullyPriced ? 'Market value' : hasMarketPrices ? 'Value · partly at cost' : 'Value · at cost'}
         value={fmtEUR(totalMarketValue)}
-        sublabel={`${holdings.length} ${holdings.length === 1 ? 'holding' : 'holdings'}, converted to EUR${!fullyPriced && hasMarketPrices ? ` · ${pricedCount} of ${holdings.length} priced` : ''}`}
+        sublabel={`${holdings.length} ${holdings.length === 1 ? 'holding' : 'holdings'}${!fullyPriced && hasMarketPrices ? ` · ${pricedCount} of ${holdings.length} priced` : ''}`}
       />
-      <MetricCard label="Cost basis" value={fmtEUR(totalCostBasis)} sublabel="Average purchase cost of current holdings, at each purchase date’s ECB rate. Tax uses first in, first out." />
+      <MetricCard label="Cost basis" value={fmtEUR(totalCostBasis)} sublabel="Average cost in EUR (tax uses FIFO)" />
       {hasMarketPrices && (
         <MetricCard
           label="Unrealised gain"
           value={fmtEUR(totalPL, { sign: true })}
           tone={toneOf(totalPL)}
-          sublabel={totalPLPct != null ? `${fmtPct(totalPLPct, { sign: true })} on cost basis, including currency moves since purchase` : 'Value minus cost basis'}
+          sublabel={totalPLPct != null ? `${fmtPct(totalPLPct, { sign: true })} on cost, incl. FX` : undefined}
         />
       )}
       <MetricCard
         label="Dividends received"
         value={fmtEUR(totalDividends)}
-        sublabel="On current holdings, gross before withholding tax, in EUR at each payment date’s rate"
+        sublabel="Current holdings, gross"
       />
     </MetricGrid>
   );
@@ -637,8 +632,8 @@ export default function Portfolio() {
     const twrResets = p.twr_resets || [];
     const twrLabel = twr != null && !twrFullYear && p.twr_start ? `Time-weighted return · since ${fmtMonthShort(p.twr_start)}` : 'Time-weighted return · 12 months';
     const twrCaption = [
-      twrFullYear ? 'Trailing 12 months, chained daily; ignores the timing of deposits' : `Since ${p.twr_start ? fmtDate(p.twr_start) : 'the first purchase'}: less than 12 months of history`,
-      twrResets.length > 0 ? `restarted ${fmtDate(twrResets[twrResets.length - 1])}, when the value fell to zero without a recorded withdrawal` : null,
+      twrFullYear ? 'Trailing 12 months, daily chained' : `Since ${p.twr_start ? fmtDate(p.twr_start) : 'first purchase'} (< 12 months)`,
+      twrResets.length > 0 ? `restarted ${fmtDate(twrResets[twrResets.length - 1])}` : null,
     ].filter(Boolean).join(' · ');
     // Annualise only with at least a year of history; otherwise show the return over the period.
     const irrAnnual = (p.irr_years ?? 0) >= 1;
@@ -647,13 +642,13 @@ export default function Portfolio() {
     const gainsOk = capitalOk && ok(p.total_return);
     const dash = (caption: string) => ({ value: '—' as ReactNode, tone: 'neutral' as Tone, sublabel: caption, money: false });
     return (
-      <Section title="Performance" subtitle="All figures in EUR, for the selected account or all investment accounts; checking and savings cash is not counted. “Since inception” covers every transaction on record.">
+      <Section title="Performance" subtitle="Investment accounts in EUR (excludes checking and savings).">
         <MetricGrid className="md:!grid-cols-3">
           <MetricCard
             label="Net capital invested"
             {...(capitalOk
-              ? { value: fmtEUR(netCapital), sublabel: 'Deposits and in-kind transfers (such as RSU vests) minus withdrawals, since inception' }
-              : dash('Not enough history: recorded withdrawals exceed recorded deposits'))}
+              ? { value: fmtEUR(netCapital), sublabel: 'Deposits and RSU vests minus withdrawals' }
+              : dash('Withdrawals exceed recorded deposits'))}
           />
           <MetricCard
             label="Total gain · since inception"
@@ -662,39 +657,37 @@ export default function Portfolio() {
                   value: fmtEUR(p.total_return, { sign: true }),
                   tone: toneOf(p.total_return),
                   sublabel: p.total_return_pct != null && ok(p.total_return_pct)
-                    ? `Current value minus net capital · ${fmtPct(p.total_return_pct, { sign: true })} on the average capital invested (Modified Dietz)`
-                    : 'Current value minus net capital invested',
+                    ? `${fmtPct(p.total_return_pct, { sign: true })} (Modified Dietz)`
+                    : undefined,
                 }
-              : dash('Not enough history: needs complete deposit records'))}
+              : dash('Needs complete deposit history'))}
           />
           <MetricCard
             label={twrLabel}
             {...(twr != null
               ? { value: fmtPct(twr, { sign: true }), tone: toneOf(twr), sublabel: twrCaption, money: false }
-              : dash('Not enough history: no day with money invested yet'))}
+              : dash('Not enough history'))}
           />
           <MetricCard
             label={irrAnnual ? 'Money-weighted return · p.a.' : `Money-weighted return · since ${p.irr_start ? fmtMonthShort(p.irr_start) : 'inception'}`}
             {...(irrOk
               ? {
                   value: fmtPct(irrValue as number, { sign: true }), tone: toneOf(irrValue as number), money: false,
-                  sublabel: irrAnnual
-                    ? 'IRR per year since inception; reflects when money went in and out'
-                    : 'Over less than a year, so not annualised; reflects when money went in and out',
+                  sublabel: irrAnnual ? 'Annualised IRR since inception' : 'Unannualised (< 1 year)',
                 }
-              : dash('Not enough history: needs money in and a value today'))}
+              : dash('Not enough history'))}
           />
           <MetricCard
             label="Realised gain · since inception"
             {...(ok(p.realized_pl)
-              ? { value: fmtEUR(p.realized_pl, { sign: true }), tone: toneOf(p.realized_pl), sublabel: 'On positions sold, average-cost method' }
+              ? { value: fmtEUR(p.realized_pl, { sign: true }), tone: toneOf(p.realized_pl), sublabel: 'Sold positions (average cost)' }
               : dash('Not available'))}
           />
           <MetricCard
             label="Remaining gain · since inception"
             {...(gainsOk && ok(p.unrealized_pl)
-              ? { value: fmtEUR(p.unrealized_pl, { sign: true }), tone: toneOf(p.unrealized_pl), sublabel: 'Total gain minus realised gain; besides price gains it contains dividends, interest and fees' }
-              : dash('Not enough history: needs complete deposit records'))}
+              ? { value: fmtEUR(p.unrealized_pl, { sign: true }), tone: toneOf(p.unrealized_pl), sublabel: 'Unrealised gain, dividends, interest and fees' }
+              : dash('Needs complete deposit history'))}
           />
         </MetricGrid>
       </Section>
@@ -710,7 +703,7 @@ export default function Portfolio() {
     if (all.length < 2) {
       return (
         <Section title="Growth Over Time">
-          <p className="text-[14px] text-ink-body">Not enough history yet. The chart appears once the portfolio has been valued on at least two days.</p>
+          <p className="text-[14px] text-ink-body">Available after at least two valued days.</p>
         </Section>
       );
     }
@@ -735,7 +728,6 @@ export default function Portfolio() {
       <Section
         title="Growth Over Time"
         actions={selector}
-        subtitle={`Capital invested is cash deposits${hasInKind ? ' plus RSU vests at their fair-market value on the vest date' : ''}, net of withdrawals.`}
       >
         <SubHeading>Portfolio value and capital invested · EUR</SubHeading>
         <EChartWrapper option={{
@@ -756,11 +748,14 @@ export default function Portfolio() {
         }} height="300px" />
 
         <SubHeading className="mt-6">Time-weighted return{hasBenchmark ? ' against MSCI World' : ''} · %</SubHeading>
-        <p className="text-[12px] text-ink-muted mt-1 mb-2">
-          From the start of the selected period, chained daily so deposits, withdrawals and RSU vests don’t count as gains.
-          {hasBenchmark ? ' MSCI World is its price return over the same dates.' : ''}
-          {resetsInView.length > 0 ? ` The chain restarts on ${resetsInView.map(fmtDate).join(', ')}, when the value fell to zero without a recorded withdrawal.` : ''}
-        </p>
+        {(hasBenchmark || resetsInView.length > 0) && (
+          <p className="text-[12px] text-ink-muted mt-1 mb-2">
+            {[
+              hasBenchmark ? 'MSCI World price return.' : null,
+              resetsInView.length > 0 ? `Chain restarted ${resetsInView.map(fmtDate).join(', ')} (zero balance).` : null,
+            ].filter(Boolean).join(' ')}
+          </p>
+        )}
         <EChartWrapper option={{
           tooltip: axisTooltip(v => fmtPct(v, { sign: true })),
           legend: lineLegend([['Portfolio return', 'solid'], ...(hasBenchmark ? [['MSCI World', 'dashed'] as [string, 'dashed']] : [])]),
@@ -785,7 +780,7 @@ export default function Portfolio() {
     const verdict = hs.score >= 80 ? { tone: 'success' as const, text: 'Good' } : hs.score >= 60 ? { tone: 'warning' as const, text: 'Fair' } : { tone: 'danger' as const, text: 'Needs attention' };
     const statusTone = (s: string) => (s === 'good' ? 'success' as const : s === 'fair' ? 'warning' as const : 'danger' as const);
     return (
-      <Section title="Portfolio Health" subtitle="A 0–100 score built from the parts below; higher is better.">
+      <Section title="Portfolio Health">
         <div className="flex flex-wrap items-center gap-3 mb-4">
           <span className="font-serif text-[32px] leading-9 text-ink">{fmtNum(hs.score)}<span className="text-[18px] text-ink-muted"> / 100</span></span>
           <Chip tone={verdict.tone}>{verdict.text}</Chip>
@@ -837,7 +832,7 @@ export default function Portfolio() {
         <div className="mt-6">
           <EmptyState
             title="No dividends yet"
-            message="Dividends and distributions appear here once a holding pays out and the transaction has been imported."
+            message="Import broker dividend transactions to see payouts here."
             action={{ label: 'Import transactions', href: IMPORT_HREF }}
           />
         </div>
@@ -898,36 +893,36 @@ export default function Portfolio() {
     return (
       <>
         <SectionBoundary>
-          <Section title="Dividend Income" first subtitle="Dividends and distributions received across all accounts, gross before withholding tax, in EUR at each payment date’s ECB rate.">
+          <Section title="Dividend Income" first subtitle="Gross before withholding tax, in EUR at payment-date FX.">
             <MetricGrid>
-              <MetricCard label="Total received" value={fmtEUR(d.total)} sublabel={d.total_net != null ? `Since the first payout · ${fmtEUR(d.total_net)} after withheld tax` : 'Since the first payout'} />
-              <MetricCard label="Trailing 12 months" value={fmtEUR(d.trailing_12m)} sublabel={d.trailing_12m_net != null ? `Received in the last 12 months · ${fmtEUR(d.trailing_12m_net)} after withheld tax` : 'Received in the last 12 months'} />
+              <MetricCard label="Total received" value={fmtEUR(d.total)} sublabel={d.total_net != null ? `${fmtEUR(d.total_net)} net` : undefined} />
+              <MetricCard label="Trailing 12 months" value={fmtEUR(d.trailing_12m)} sublabel={d.trailing_12m_net != null ? `${fmtEUR(d.trailing_12m_net)} net` : undefined} />
               <MetricCard
                 label="Yield on cost"
                 value={yoc != null && Number.isFinite(yoc) ? fmtPct(yoc, { digits: 2 }) : '—'}
                 money={false}
-                sublabel={yoc != null ? 'Last 12 months’ payouts on current holdings ÷ their cost basis' : 'No cost basis to divide by'}
+                sublabel={yoc != null ? 'Trailing 12m on current holdings' : 'No cost basis'}
               />
               <MetricCard
                 label="Growth · year on year"
                 value={growthOk ? fmtPct(growth, { sign: true }) : '—'}
                 tone={growthOk ? toneOf(growth) : 'neutral'}
                 money={false}
-                sublabel={growthOk ? 'Trailing 12 months against the 12 before' : 'Not enough history: nothing paid in the 12 months before'}
+                sublabel={growthOk ? 'vs. prior 12 months' : 'No prior-year payouts'}
               />
             </MetricGrid>
           </Section>
         </SectionBoundary>
 
         <SectionBoundary>
-          <Section title="Payout History" actions={<ViewToggle value={dividendView} options={views} onChange={setDividendView} label="Dividend view" />} subtitle="Gross, in EUR. Months without payouts show as zero; a reversal lowers the cumulative line.">
+          <Section title="Payout History" actions={<ViewToggle value={dividendView} options={views} onChange={setDividendView} label="Dividend view" />}>
             {chart}
           </Section>
         </SectionBoundary>
 
         {d.by_security && d.by_security.length > 0 && (
           <SectionBoundary>
-            <Section title="By Security" subtitle="Total received per security, in EUR.">
+            <Section title="By Security">
               <RankedBars items={d.by_security.map(s => ({
                 label: s.name,
                 value: s.amount,
@@ -940,7 +935,7 @@ export default function Portfolio() {
 
         {upcoming.length > 0 && (
           <SectionBoundary>
-            <Section title="Expected Upcoming Dividends" subtitle="Estimates: the same month’s payout per unit over the last three years, times the units you hold today. Not announced amounts.">
+            <Section title="Expected Upcoming Dividends" subtitle="Estimated from 3-year payout history and current units.">
               <div className="flex flex-col gap-4">
                 {upcoming.map(([month, entries]) => (
                   <div key={month}>
@@ -1014,12 +1009,12 @@ export default function Portfolio() {
         subtitle={a.has_targets
           ? (
             <span className="inline-flex flex-wrap items-center gap-2">
-              Largest drift from target: {fmtPct(a.max_drift, { sign: true })} <Chip tone={driftChip.tone}>{driftChip.text}</Chip>
-              {a.targets_normalised && a.target_sum != null && <span>Targets add up to {fmtPct(a.target_sum)}; drift and trades use them scaled to 100 %.</span>}
-              {untargetedCount > 0 && <span>Holdings without a target count as a 0 % target.</span>}
+              Max drift: {fmtPct(a.max_drift, { sign: true })} <Chip tone={driftChip.tone}>{driftChip.text}</Chip>
+              {a.targets_normalised && a.target_sum != null && <span>Targets ({fmtPct(a.target_sum)}) scaled to 100 %.</span>}
+              {untargetedCount > 0 && <span>Untargeted holdings default to 0 %.</span>}
             </span>
           )
-          : 'Actual weight of each holding. Set targets to see drift and rebalancing suggestions.'}
+          : 'Set target weights to track drift and compute rebalancing trades.'}
         actions={editingTargets ? (
           <>
             <button type="button" className="apple-btn-secondary min-h-[44px] md:min-h-[40px]" onClick={() => setEditingTargets(false)}>Cancel</button>
@@ -1093,30 +1088,29 @@ export default function Portfolio() {
       );
     }
     return (
-      <Section title="Rebalancing" subtitle="Suggested trades to bring the portfolio back to its targets, in EUR. Holdings without a target are sold; trades under 10 € are left out.">
+      <Section title="Rebalancing" subtitle="Trades under 10 € omitted; untargeted holdings are sold.">
         <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); computeRebalance(); }}>
           <NumberField
             label="New deposit to allocate"
             unit="€"
             value={depositAmount}
             onValueChange={v => setDepositAmount(Math.max(0, v))}
+            hint="0 = buy/sell rebalance"
             className="flex-1 basis-56 max-w-xs"
           />
           <button type="submit" className="apple-btn-primary min-h-[44px]">
             {depositAmount > 0 ? 'Allocate deposit' : 'Compute trades'}
           </button>
         </form>
-        <p className="mt-2 text-[12px] text-ink-muted">Leave the deposit at 0 to rebalance the existing holdings by buying and selling.</p>
 
         {rebalanceError && <div className="mt-4"><ErrorState message="The trades couldn’t be computed." details={rebalanceError} onRetry={computeRebalance} /></div>}
         {rebalanceMsg && <p className="text-[13px] text-ink-body mt-4">{rebalanceMsg}</p>}
-        {rebalanceNote && rebalanceTrades.length > 0 && (
+        {rebalanceNote && rebalanceTrades.length > 0 && (Math.abs(rebalanceNote.unallocated) >= 0.01 || rebalanceNote.normalised) && (
           <p className="text-[12px] text-ink-muted mt-1">
-            {rebalanceNote.deposit > 0
-              ? (Math.abs(rebalanceNote.unallocated) >= 0.01 ? <>Not placed: <Money>{fmtEUR(rebalanceNote.unallocated, { cents: true })}</Money> of the deposit (amounts under 10 €).</> : 'The whole deposit is placed.')
-              : (Math.abs(rebalanceNote.unallocated) >= 0.01 ? <>Sales and purchases differ by <Money>{fmtEUR(rebalanceNote.unallocated, { cents: true, sign: true })}</Money> (trades under 10 € left out).</> : 'Sales pay for the purchases.')}
-            {rebalanceNote.normalised ? ` Targets add up to ${fmtPct(rebalanceNote.targetSum)} and were scaled to 100 %.` : ''}
-            {' '}Unit counts assume fractional shares; brokers that only trade whole units need rounding.
+            {Math.abs(rebalanceNote.unallocated) >= 0.01 && (rebalanceNote.deposit > 0
+              ? <>Unallocated: <Money>{fmtEUR(rebalanceNote.unallocated, { cents: true })}</Money> (&lt; 10 €). </>
+              : <>Buy/sell difference: <Money>{fmtEUR(rebalanceNote.unallocated, { cents: true, sign: true })}</Money> (&lt; 10 € omitted). </>)}
+            {rebalanceNote.normalised && `Targets (${fmtPct(rebalanceNote.targetSum)}) scaled to 100 %.`}
           </p>
         )}
 
@@ -1156,7 +1150,7 @@ export default function Portfolio() {
     if (history.length <= 3 || names.length === 0) {
       return (
         <Section title={title}>
-          <p className="text-[14px] text-ink-body">Not enough history yet. The chart appears once holdings have been valued at a few month-ends.</p>
+          <p className="text-[14px] text-ink-body">Available after a few month-end snapshots.</p>
         </Section>
       );
     }
@@ -1164,7 +1158,7 @@ export default function Portfolio() {
       return (
         <Section title={title}>
           <p className="text-[14px] text-ink-body">
-            {names[0]} has been the only holding since {fmtDateLong(history[0].date)}, so it has made up 100 % of the portfolio throughout. A history appears once there is a second holding.
+            100 % {names[0]} since {fmtDateLong(history[0].date)}; needs at least two holdings.
           </p>
         </Section>
       );
@@ -1182,7 +1176,7 @@ export default function Portfolio() {
       return 0;
     };
     return (
-      <Section title={title} actions={selector} subtitle="Share of each holding in % of market value at each month-end, at that day’s price and ECB rate.">
+      <Section title={title} actions={selector} subtitle="Month-end portfolio weights (%).">
         <EChartWrapper option={{
           tooltip: axisTooltip(v => fmtPct(v)),
           legend: { type: 'scroll' as const, bottom: 0, textStyle: { fontSize: 12 } },
@@ -1229,10 +1223,10 @@ export default function Portfolio() {
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-medium text-ink truncate">{p.name}</p>
                   <p className="text-[12px] text-ink-muted">
-                    <Money>{fmtEUR(p.monthly_amount)}</Money> per month now
-                    {p.trailing_12m_monthly != null && Math.abs(p.trailing_12m_monthly - p.monthly_amount) >= 1 ? <> (<Money>{fmtEUR(p.trailing_12m_monthly)}</Money> a month over the last 12)</> : null}
-                    {' · '}{fmtNum(p.executions)} purchases over {fmtNum(p.months_active)} {p.months_active === 1 ? 'month' : 'months'}
-                    {(p.lump_sum_count ?? 0) > 0 ? <> · <Money>{fmtEUR(p.lump_sum_amount ?? 0)}</Money> in {fmtNum(p.lump_sum_count ?? 0)} one-off {(p.lump_sum_count ?? 0) === 1 ? 'purchase' : 'purchases'} left out</> : null}
+                    <Money>{fmtEUR(p.monthly_amount)}</Money>/mo
+                    {p.trailing_12m_monthly != null && Math.abs(p.trailing_12m_monthly - p.monthly_amount) >= 1 ? <> (<Money>{fmtEUR(p.trailing_12m_monthly)}</Money>/mo 12m avg)</> : null}
+                    {' · '}{fmtNum(p.executions)} runs over {fmtNum(p.months_active)} {p.months_active === 1 ? 'month' : 'months'}
+                    {(p.lump_sum_count ?? 0) > 0 ? <> · excl. <Money>{fmtEUR(p.lump_sum_amount ?? 0)}</Money> ({fmtNum(p.lump_sum_count ?? 0)} one-off)</> : null}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
@@ -1242,10 +1236,9 @@ export default function Portfolio() {
               </div>
               {p.lump_sum_value > 0 && (
                 <p className="mt-1.5 text-[12px] text-ink-muted">
-                  The plan’s purchases are worth <Money>{fmtEUR(p.plan_value ?? 0)}</Money> today (<span className={toneText(p.dca_return_pct)}>{fmtPct(p.dca_return_pct, { sign: true })}</span>).
-                  {' '}Had the same total been invested at once at the start, it would be worth <Money>{fmtEUR(p.lump_sum_value)}</Money>:{' '}
+                  Plan value: <Money>{fmtEUR(p.plan_value ?? 0)}</Money> (<span className={toneText(p.dca_return_pct)}>{fmtPct(p.dca_return_pct, { sign: true })}</span>) · vs. lump sum <Money>{fmtEUR(p.lump_sum_value)}</Money>:{' '}
                   <span className="text-ink-body">
-                    investing monthly is {p.dca_advantage_eur >= 0 ? 'ahead' : 'behind'} by <Money>{fmtEUR(Math.abs(p.dca_advantage_eur))}</Money>.
+                    DCA {p.dca_advantage_eur >= 0 ? '+' : '−'}<Money>{fmtEUR(Math.abs(p.dca_advantage_eur))}</Money>
                   </span>
                 </p>
               )}
@@ -1336,7 +1329,6 @@ export default function Portfolio() {
 
             <div>
               <SubHeading className="mb-2">Where the change came from</SubHeading>
-              <p className="text-[12px] text-ink-muted mb-2">The rows add up to the change since that date; market return is what is left after the others.</p>
               <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-[14px] max-w-md">
                 {attribution.filter(r => r.show).map(r => (
                   <div key={r.label} className="contents">
@@ -1398,7 +1390,7 @@ export default function Portfolio() {
       .catch((e: Error) => setGoalError(e.message || 'Request failed'));
   };
   const deleteGoal = async (g: GoalProgress) => {
-    if (!(await confirm({ title: `Delete the goal “${g.name}”?`, body: 'The goal and its progress tracking are removed. Your accounts and transactions are not affected.', confirmLabel: 'Delete goal' }))) return;
+    if (!(await confirm({ title: `Delete goal “${g.name}”?`, body: 'Accounts and transactions are unaffected.', confirmLabel: 'Delete goal' }))) return;
     api.deleteGoal(g.id).then(() => goals.reload()).catch((e: Error) => setGoalError(e.message || 'Request failed'));
   };
   const addAlert = () => {
@@ -1413,7 +1405,7 @@ export default function Portfolio() {
       .catch((e: Error) => setAlertError(e.message || 'Request failed'));
   };
   const deleteAlert = async (a: PriceAlertEntry, name: string) => {
-    if (!(await confirm({ title: `Delete the alert for ${name}?`, body: 'You will no longer be notified when this level is reached.', confirmLabel: 'Delete alert' }))) return;
+    if (!(await confirm({ title: `Delete alert for ${name}?`, body: 'This alert will stop triggering.', confirmLabel: 'Delete alert' }))) return;
     api.deleteAlert(a.id).then(() => alerts.reload()).catch((e: Error) => setAlertError(e.message || 'Request failed'));
   };
 
@@ -1432,10 +1424,10 @@ export default function Portfolio() {
   const renderGoals = () => {
     const list = goals.data || [];
     return (
-      <Section title="Financial Goals" first subtitle="A target amount and date. Progress counts the balance of the goal’s funding account, or else a share of liquid wealth (cash and securities outside pension accounts) handed out in priority order, so no euro counts twice.">
+      <Section title="Financial Goals" first subtitle="Funded by linked accounts or liquid wealth in priority order.">
         {goals.loading && !goals.data ? <LoadingState lines={3} />
           : goals.error && !goals.data ? <ErrorState message="Goals couldn’t be loaded." details={goals.error} onRetry={goals.reload} />
-          : list.length === 0 ? <EmptyState title="No goals yet" message="Add a target amount and date below to track your progress towards it." />
+          : list.length === 0 ? <EmptyState title="No goals yet" message="Add a goal below to track progress." />
           : (
             <Rows>
               {list.map(g => (
@@ -1472,12 +1464,12 @@ export default function Portfolio() {
             <NumberField label="Target amount" unit="€" value={goalTarget} onValueChange={v => setGoalTarget(Math.max(0, v))} />
             <Field label="Target date" type="date" value={goalDate} onChange={e => setGoalDate(e.target.value)} />
             <NumberField label="Monthly contribution" unit="€ / month" value={goalContrib} onValueChange={v => setGoalContrib(Math.max(0, v))} hint="Optional." />
-            <NumberField label="Assumed return" unit="% / year" value={goalReturn} onValueChange={setGoalReturn} hint="Used to project whether you are on track." />
-            <SelectField label="Funded from" value={goalFunding} onChange={e => setGoalFunding(e.target.value)} hint="Progress counts this account’s balance.">
+            <NumberField label="Assumed return" unit="% / year" value={goalReturn} onValueChange={setGoalReturn} />
+            <SelectField label="Funded from" value={goalFunding} onChange={e => setGoalFunding(e.target.value)}>
               <option value="">Liquid wealth (no single account)</option>
               {(goalAccounts.data || []).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
             </SelectField>
-            <SelectField label="Priority" value={String(goalPriority)} onChange={e => setGoalPriority(parseInt(e.target.value, 10) || 50)} hint="Higher priorities are funded first.">
+            <SelectField label="Priority" value={String(goalPriority)} onChange={e => setGoalPriority(parseInt(e.target.value, 10) || 50)}>
               <option value="10">Emergency</option>
               <option value="20">Employer match</option>
               <option value="30">Debt payoff</option>
@@ -1485,7 +1477,7 @@ export default function Portfolio() {
               <option value="50">Long-term</option>
             </SelectField>
           </div>
-          {goalError && <div className="mt-4"><ErrorState message="That didn’t work. Nothing was changed." details={goalError} /></div>}
+          {goalError && <div className="mt-4"><ErrorState message="Could not save goal." details={goalError} /></div>}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="submit" className="apple-btn-primary min-h-[44px]" disabled={!goalName || !(goalTarget > 0) || !goalDate}>Add goal</button>
             {(!goalName || !(goalTarget > 0) || !goalDate) && <span className="text-[12px] text-ink-muted">Needs a name, a target amount and a date.</span>}
@@ -1501,10 +1493,10 @@ export default function Portfolio() {
     const needsSecurity = alertType !== 'portfolio_milestone';
     const canAdd = alertThreshold > 0 && (!needsSecurity || !!alertISIN);
     return (
-      <Section title="Price Alerts" subtitle="Be notified when a security reaches a price, or your net worth crosses a level. System digests and reminders are under the bell.">
+      <Section title="Price Alerts" subtitle="Triggers on security prices or net-worth milestones; digests appear under the bell.">
         {alerts.loading && !alerts.data ? <LoadingState lines={3} />
           : alerts.error && !alerts.data ? <ErrorState message="Alerts couldn’t be loaded." details={alerts.error} onRetry={alerts.reload} />
-          : list.length === 0 ? <EmptyState title="No price alerts yet" message="Set a price level or a net-worth milestone below and you’ll be notified when it is reached." />
+          : list.length === 0 ? <EmptyState title="No price alerts yet" message="Add a price or net-worth trigger below." />
           : (
             <Rows>
               {list.map(a => (
@@ -1548,7 +1540,7 @@ export default function Portfolio() {
             )}
             <NumberField label={needsSecurity ? 'Price level' : 'Net worth level'} unit="€" value={alertThreshold} onValueChange={v => setAlertThreshold(Math.max(0, v))} />
           </div>
-          {alertError && <div className="mt-4"><ErrorState message="That didn’t work. Nothing was changed." details={alertError} /></div>}
+          {alertError && <div className="mt-4"><ErrorState message="Could not save alert." details={alertError} /></div>}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="submit" className="apple-btn-primary min-h-[44px]" disabled={!canAdd}>Add alert</button>
             {!canAdd && <span className="text-[12px] text-ink-muted">{needsSecurity ? 'Needs a security and a price level.' : 'Needs a net worth level.'}</span>}

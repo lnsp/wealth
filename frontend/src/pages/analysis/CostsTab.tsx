@@ -12,7 +12,6 @@ export default function CostsTab() {
   const costs = useLoad(() => api.getCosts());
   return (
     <>
-      <p className="mt-5 text-[14px] text-ink-body">What holding your funds costs each year, and what that adds up to over time.</p>
       <SectionBoundary><CostOverview costs={costs} /></SectionBoundary>
       <SectionBoundary><CostProjection costs={costs} /></SectionBoundary>
       <SectionBoundary><TotalCostOfOwnership costs={costs} /></SectionBoundary>
@@ -46,11 +45,11 @@ function CostOverview({ costs }: { costs: LoadState<CostData> }) {
               </MetricGrid>
             )}
 
-            <Section title="Fund Costs by Holding" subtitle="The ongoing charge (TER, total expense ratio) of each fund, applied to its current value.">
+            <Section title="Fund Costs by Holding" subtitle="Ongoing charge (TER) applied to current value.">
               {holdings.length === 0 ? (
                 <EmptyState
                   title="No cost data yet"
-                  message="None of your holdings has an ongoing charge on record yet. Fund data is fetched in the background after an import."
+                  message="Fund TER data is fetched in the background after import."
                   action={{ label: 'Refresh fund data', onClick: refresh.run }}
                 >
                   {refresh.message && <p role="status" className="text-[13px] text-ink-muted">{refresh.message}</p>}
@@ -119,10 +118,9 @@ function CostOverview({ costs }: { costs: LoadState<CostData> }) {
                     <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-body">
                       <Chip tone="info">Cost grade {data.benchmark.grade}</Chip>
                       <span>
-                        {data.benchmark.detail}. Your funds’ weighted charge of {fmtPct(data.benchmark.your_ter, { digits: 2 })} compares with about {fmtPct(data.benchmark.avg_ter, { digits: 2 })} for a typical German fund investor
-                        {num(data.benchmark.annual_saving) > 0 && <>: <Money value={data.benchmark.annual_saving} /> a year less on <Money value={data.benchmark.funds_value ?? coveredValue} /> in funds</>}
-                        {num(data.benchmark.annual_saving) < 0 && <>: <Money value={-num(data.benchmark.annual_saving)} /> a year more on <Money value={data.benchmark.funds_value ?? coveredValue} /> in funds</>}.
-                        {coverage < 99.5 && ' Single stocks and funds without a charge on record are left out of the grade.'}
+                        {data.benchmark.detail} ({fmtPct(data.benchmark.your_ter, { digits: 2 })} vs. {fmtPct(data.benchmark.avg_ter, { digits: 2 })} typical German fund investor
+                        {num(data.benchmark.annual_saving) > 0 && <>, saving <Money value={data.benchmark.annual_saving} />/yr</>}
+                        {num(data.benchmark.annual_saving) < 0 && <>, +<Money value={-num(data.benchmark.annual_saving)} />/yr</>}).
                       </span>
                     </div>
                   )}
@@ -143,13 +141,13 @@ const PROJECTION_MILESTONES = new Set([1, 5, 10, 20, 30]);
 function CostProjection({ costs }: { costs: LoadState<CostData> }) {
   const tc = useThemeColors();
   return (
-    <Section title="Cost Drag Projection" subtitle="What fund charges take out of your portfolio over 1 to 30 years, including the growth the charged money would have earned.">
+    <Section title="Cost Drag Projection" subtitle="Compounded fee drag over 1 to 30 years.">
       <Loaded state={costs} lines={4}>
         {data => {
           const growth = num(data?.projection_growth_pct) || 5;
           const projection = arr(data?.projection);
           if (projection.length === 0 || num(data?.annual_cost) <= 0) {
-            return <Statement>No projection yet. It appears once at least one fund has an ongoing charge on record.</Statement>;
+            return <Statement>Requires at least one fund with a recorded TER.</Statement>;
           }
           const at = (year: number) => projection.find(p => p.year === year)?.cumulative;
           const assumption = `At ${fmtPct(growth, { digits: 0 })} growth a year`;
@@ -196,7 +194,7 @@ function CostProjection({ costs }: { costs: LoadState<CostData> }) {
                 },
               }} height="220px" />
               <p className="mt-2 text-[12px] text-ink-muted">
-                Assumes the funds you hold today and {fmtPct(growth, { digits: 0 })} growth a year before costs. Without growth, today’s charges would add up to <Money value={num(data.annual_cost) * 30} /> over 30 years.
+                Current holdings, {fmtPct(growth, { digits: 0 })}/yr gross return ({fmtEUR(num(data.annual_cost) * 30)} in direct fees over 30 years before lost compounding).
               </p>
             </>
           );
@@ -210,7 +208,7 @@ function CostProjection({ costs }: { costs: LoadState<CostData> }) {
 
 function TotalCostOfOwnership({ costs }: { costs: LoadState<CostData> }) {
   return (
-    <Section title="Total Cost of Ownership" subtitle="Fund charges plus what trading and custody cost you in a typical year.">
+    <Section title="Total Cost of Ownership">
       <Loaded state={costs} lines={3}>
         {data => {
           const t = data?.total_cost_ownership;
@@ -266,7 +264,7 @@ function CheaperAlternatives() {
                       {h.name} <span className="font-normal text-ink-muted">· ongoing charge {fmtPct(h.current_ter, { digits: 2 })}{h.index ? ` · ${h.index}` : ''}</span>
                     </p>
                     <p className="mt-1 text-[13px] text-ink-body">
-                      {note ?? <>Selling <Money value={h.value} /> now realises a gain of <Money value={h.unrealized_gain} /> and about <Money value={h.switch_tax} className="text-ink" /> in tax (Teilfreistellung applied, saver’s allowance not counted). Keeping the fund defers that tax until you sell.</>}
+                      {note ?? <>Switching <Money value={h.value} /> realises <Money value={h.unrealized_gain} /> gain (~<Money value={h.switch_tax} className="text-ink" /> tax after Teilfreistellung, before allowance).</>}
                     </p>
                     <ul className="mt-2 divide-y divide-divider border-y border-divider">
                       {arr(h.alternatives).map(a => (

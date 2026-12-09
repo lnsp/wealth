@@ -46,7 +46,7 @@ export default function TaxTools() {
 const NoLots = () => (
   <EmptyState
     title="No open tax lots"
-    message="A tax lot is one purchase of a security you still hold. Lots appear once buy transactions have been imported."
+    message="Import buy transactions to track open FIFO tax lots."
     action={{ label: 'Import transactions', href: '/transactions' }}
   />
 );
@@ -60,11 +60,11 @@ function LossPots() {
   const loss = (v: number) => (num(v) < 0 ? <Money value={v} tone="negative" /> : <span className="text-ink-muted">None</span>);
   return (
     <Section first title="Loss Offset Pots (Verlusttöpfe)"
-      subtitle="German tax law keeps two loss pots. Losses on shares (Aktienverlusttopf) can only offset gains on shares; all other losses, including fund and ETF losses after the partial exemption, offset any capital income. Unused losses carry forward.">
+      subtitle="Share losses offset share gains only; all other losses offset any capital income and carry forward.">
       <Loaded state={pots} lines={4}>
         {data => {
           const years = arr(data?.years);
-          if (years.length === 0) return <Statement>No realised gains or losses yet, so both loss pots are empty.</Statement>;
+          if (years.length === 0) return <Statement>No realised gains or losses yet.</Statement>;
           return (
             <>
               <ul className="md:hidden flex flex-col gap-3">
@@ -110,7 +110,7 @@ function LossPots() {
                   </tbody>
                 </table>
               </TableRegion>
-              <p className="mt-2 text-[12px] text-ink-muted">Other income is dividends, interest, the Vorabpauschale and gains on funds, bonds and other non-share securities, after the partial exemption. Crypto and physical gold are private sales and are not in these pots.</p>
+              <p className="mt-2 text-[12px] text-ink-muted">Other income covers dividends, interest, Vorabpauschale, and non-share sales (after Teilfreistellung). Excludes §23 private sales (crypto, gold).</p>
             </>
           );
         }}
@@ -167,7 +167,7 @@ function LotInventory({ lots }: { lots: LoadState<LotsData> }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   return (
     <Section title="FIFO Tax Lot Inventory"
-      subtitle="Every purchase you still hold, with its cost basis and the tax due if it were sold today. Sales use the oldest lot in a depot first (FIFO, first in, first out).">
+      subtitle="Open purchase lots ordered oldest-first per depot, with estimated sale tax.">
       <Loaded state={lots} lines={5}>
         {data => {
           const list = arr(data?.lots);
@@ -258,9 +258,7 @@ function LotInventory({ lots }: { lots: LoadState<LotsData> }) {
                             </table>
                           </TableRegion>
                           <p className="mt-2 text-[12px] text-ink-muted">
-                            A sale always uses the oldest lots in a depot first, so selling a newer lot means selling every older one too.
-                            The tax shown is for selling this lot together with all older ones in the same depot, after the partial exemption and
-                            before your allowance and loss pots.
+                            Cumulative FIFO tax for selling this lot and all older lots in the same depot (after Teilfreistellung, before allowance and loss pots).
                           </p>
                         </div>
                       )}
@@ -407,8 +405,7 @@ function SellSimulator({ lots, churchTax, onChurchTaxChange, joint }: {
                     </table>
                   </TableRegion>
                   <p className="mt-2 text-[12px] text-ink-muted">
-                    “Tax this year” prices the sale together with everything already realised this year: losses in one position offset gains in
-                    another (share losses only against share gains), then carried-forward losses and the remaining saver’s allowance apply.
+                    “Tax this year” nets this sale with realised YTD income, loss pots, and remaining allowance.
                   </p>
                 </div>
               )}

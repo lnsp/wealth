@@ -14,10 +14,9 @@ export default function UnlinkedAssetPaymentsNote({ payments }: { payments?: Unl
       {payments.map((p, i) => (
         <span key={p.transaction_id}>
           {i > 0 && ' '}
-          The withdrawal of <span data-privacy="blur">{fmtEUR(p.amount)}</span> on {fmtDate(p.date)} looks like the payment for {p.asset} and
-          is counted as money leaving your accounts, which lowers this rate.{' '}
-          <Link to={`/?edit=${encodeURIComponent(p.asset_id)}`} className="font-semibold text-forest underline underline-offset-2">Link it to {p.asset}</Link>{' '}
-          to treat it as a one-off move into the asset.
+          <span data-privacy="blur">{fmtEUR(p.amount)}</span> on {fmtDate(p.date)} looks like the payment for {p.asset} and lowers this rate.{' '}
+          <Link to={`/?edit=${encodeURIComponent(p.asset_id)}`} className="font-semibold text-forest underline underline-offset-2">Link to {p.asset}</Link>{' '}
+          to exclude it.
         </span>
       ))}
     </span>

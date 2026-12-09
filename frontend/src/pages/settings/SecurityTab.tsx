@@ -56,7 +56,7 @@ function PasskeysSection() {
   const remove = async (pk: PasskeyEntry) => {
     const ok = await confirm({
       title: `Remove passkey “${pk.name}”?`,
-      body: 'You will no longer be able to sign in with this passkey. Your password and other passkeys keep working. This can’t be undone.',
+      body: 'Your password and other passkeys remain active.',
       confirmLabel: 'Remove passkey',
     });
     if (!ok) return;
@@ -86,7 +86,7 @@ function PasskeysSection() {
       {adding && (
         <form onSubmit={register} noValidate className={`${FORM_CARD} mb-4`}>
           <SubHeading>Add Passkey</SubHeading>
-          <Field label="Passkey name" hint="Optional. Name the device so you can recognise it later, e.g. “Laptop”." value={name} onChange={e => setName(e.target.value)} autoFocus />
+          <Field label="Passkey name" hint="Optional, e.g. Laptop" value={name} onChange={e => setName(e.target.value)} autoFocus />
           <InlineError>{formError}</InlineError>
           <div className="flex flex-wrap justify-end gap-2.5">
             <button type="button" onClick={() => { setAdding(false); setFormError(''); }} className={`apple-btn-secondary ${BTN}`}>Cancel</button>
@@ -101,7 +101,7 @@ function PasskeysSection() {
         !adding && (
           <EmptyState
             title="No passkeys yet"
-            message="Add a passkey to sign in without typing your password."
+            message="Register a device to sign in without a password."
             action={supported ? { label: 'Add passkey', onClick: () => setAdding(true) } : undefined}
           />
         )
@@ -194,7 +194,7 @@ function TotpDisable({ user, onDone, onCancel }: { user: User; onDone: () => voi
     setError('');
     const ok = await confirm({
       title: `Disable two-factor authentication for “${user.username}”?`,
-      body: 'Signing in will then need only the password. You can enable it again at any time, but it has to be set up from scratch with a new QR code.',
+      body: 'Re-enabling later requires setting up a new authenticator code.',
       confirmLabel: 'Disable 2FA',
     });
     if (!ok) return;
@@ -249,7 +249,7 @@ function TwoFactorSection({ load }: { load: UsersLoad }) {
   const disableUser = disableId && users.find(u => u.id === disableId);
 
   return (
-    <Section title="Two-Factor Authentication" subtitle="A 6-digit code from an authenticator app, asked for at every password sign-in.">
+    <Section title="Two-Factor Authentication" subtitle="Requires a 6-digit authenticator code at password sign-in.">
       {loading ? <LoadingState lines={2} /> : error && !data ? (
         <ErrorState message="The two-factor status couldn’t be loaded." details={error} onRetry={reload} />
       ) : users.length === 0 ? (
@@ -263,9 +263,6 @@ function TwoFactorSection({ load }: { load: UsersLoad }) {
                   <p className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-ink">
                     <span className="break-words">{u.username}</span>
                     <Chip tone={u.totp_enabled ? 'success' : 'neutral'}>{u.totp_enabled ? 'Enabled' : 'Disabled'}</Chip>
-                  </p>
-                  <p className="text-[13px] text-ink-muted mt-0.5">
-                    {u.totp_enabled ? 'Authenticator app required at every password sign-in.' : 'Signs in with the password alone.'}
                   </p>
                 </div>
                 {u.totp_enabled ? (
@@ -507,7 +504,7 @@ export default function SecurityTab({ authEnabled = true }: { authEnabled?: bool
         <Section title="Sign-in" first>
           <EmptyState
             title="Sign-in is switched off"
-            message="This instance runs without a password, so passkeys and two-factor authentication don’t apply. Set ADMIN_PASSWORD on the server to require sign-in."
+            message="Without sign-in, passkeys and two-factor authentication don’t apply. Set ADMIN_PASSWORD on the server to require it."
           />
         </Section>
       )}

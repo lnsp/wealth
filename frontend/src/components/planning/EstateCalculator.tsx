@@ -52,14 +52,14 @@ export default function EstateCalculator() {
   const [heirs, setHeirs] = useState<{ name: string; relation: string }[]>([]);
 
   const title = 'Estate Calculator';
-  const subtitle = 'An estimate of German inheritance tax (Erbschaftsteuer) if your net worth were passed on today.';
+  const subtitle = 'Estimated German inheritance tax (Erbschaftsteuer) on today’s net worth.';
 
   if (totalNetWorth <= 0) {
     return (
       <Section id="estate" title={title} subtitle={subtitle}>
         <EmptyState
           title="No net worth to pass on yet"
-          message="The estimate starts from your current net worth. Import transactions or add an account first."
+          message="Import transactions or add an account first."
           action={{ label: 'Go to Settings', href: '/settings' }}
         />
       </Section>
@@ -95,7 +95,7 @@ export default function EstateCalculator() {
         <div className="mt-4">
           <EmptyState
             title="No heirs added"
-            message="Add the people who would inherit to estimate the tax each of them would pay."
+            message="Add heirs to estimate inheritance tax."
             action={{ label: 'Add a spouse', onClick: () => addHeir(RELATIONS[0]) }}
           />
         </div>
@@ -128,18 +128,14 @@ export default function EstateCalculator() {
               label="Share of the estate"
               money={false}
               value={fmtPct(totalNetWorth > 0 ? (totalTax / totalNetWorth) * 100 : 0)}
-              sublabel="Tax as a share of net worth"
             />
           </MetricGrid>
         </>
       )}
 
       <Assumptions>
-        <p>Your whole net worth of <span data-privacy="blur">{fmtEUR(totalNetWorth)}</span> is split equally among the heirs you add, in a single inheritance today.</p>
-        <p>
-          Tax-free allowances (Freibetrag): spouse {fmtEUR(FREIBETRAG.spouse)}, child {fmtEUR(FREIBETRAG.child)}, grandchild {fmtEUR(FREIBETRAG.grandchild)}, sibling and others {fmtEUR(FREIBETRAG.other)}.
-        </p>
-        <p>Not included: gifts in the last ten years, the family-home exemption, pension allowances (Versorgungsfreibetrag) and business assets.</p>
+        <p>Equal split of <span data-privacy="blur">{fmtEUR(totalNetWorth)}</span> in a single transfer today. Freibetrag: spouse {fmtEUR(FREIBETRAG.spouse)}, child {fmtEUR(FREIBETRAG.child)}, grandchild {fmtEUR(FREIBETRAG.grandchild)}, others {fmtEUR(FREIBETRAG.other)}.</p>
+        <p>Excludes prior 10-year gifts, family-home exemption, Versorgungsfreibetrag, and business assets.</p>
       </Assumptions>
       {confirmDialog}
     </Section>

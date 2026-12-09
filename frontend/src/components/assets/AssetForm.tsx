@@ -234,8 +234,8 @@ export default function AssetForm({ asset, defaults, indexes, onSaved, onCancel 
           <FormCard id="f-basics" title="Basics">
             <div className="grid gap-x-5 gap-y-4" style={grid}>
               <Field id="f-name" label="Name" required value={s.name} onChange={set('name')}
-                hint={kind === 'car' ? 'Model and trim' : kind === 'apartment' ? 'For example the city or street' : undefined} />
-              <Field id="f-details" label="Details (optional)" value={s.details} onChange={set('details')} hint={property ? 'For example rooms and floor' : undefined} />
+                hint={kind === 'car' ? 'Model and trim' : kind === 'apartment' ? 'e.g. city or street' : undefined} />
+              <Field id="f-details" label="Details (optional)" value={s.details} onChange={set('details')} hint={property ? 'e.g. rooms, floor' : undefined} />
               {property && (<>
                 <Field id="f-area" label="Living area" unit="m²" type="number" inputMode="decimal" min="1" step="0.1" value={s.living_area_m2} onChange={set('living_area_m2')} />
                 <Field id="f-year" label="Year built" type="number" inputMode="numeric" min="1000" max="2200" required value={s.year_built} onChange={set('year_built')} />
@@ -282,7 +282,7 @@ export default function AssetForm({ asset, defaults, indexes, onSaved, onCancel 
             )}
             <fieldset className="mt-5 min-w-0">
               <legend className={legendCls}>Payments for it (own funds)</legend>
-              <p className="text-[12px] text-ink-muted mb-2">Linked payments count as cash turning into the asset, not as spending.</p>
+              <p className="text-[12px] text-ink-muted mb-2">Excluded from spending once linked.</p>
               {candidates.length === 0 ? (
                 <p className="text-[13px] text-ink-muted">{s.purchase_date ? 'No withdrawals of 500 € or more around this date.' : 'Enter the date to see matching withdrawals.'}</p>
               ) : (
@@ -302,14 +302,14 @@ export default function AssetForm({ asset, defaults, indexes, onSaved, onCancel 
               {s.transaction_ids.length > 0 && Math.abs(linkedSum - ownFunds) > 1 && price > 0 && (
                 <p className="text-[12px] text-ink-body mt-2">
                   <span className="apple-chip border-amber text-amber mr-1.5">Check</span>
-                  Linked <span data-privacy="blur">{fmtEUR(linkedSum)}</span>, expected own funds <span data-privacy="blur">{fmtEUR(ownFunds)}</span> (price + costs − loan). The difference counts as money from untracked accounts.
+                  Linked <span data-privacy="blur">{fmtEUR(linkedSum)}</span> vs. <span data-privacy="blur">{fmtEUR(ownFunds)}</span> own funds; the difference is treated as untracked cash.
                 </p>
               )}
             </fieldset>
           </FormCard>
 
           {property && (
-            <FormCard id="f-land" title="Land value" hint="Land follows prices; only the building ages. The Bodenrichtwert (official standard land value) is on your state's BORIS portal.">
+            <FormCard id="f-land" title="Land value" hint="Only the building depreciates. Look up your Bodenrichtwert on your state's BORIS portal.">
               <div className="grid gap-x-4 gap-y-3 items-end" style={formGrid(160)}>
                 <Field id="f-plot" label="Plot area" unit="m²" type="number" inputMode="decimal" min="0" value={land.area} onChange={e => setLand({ ...land, area: e.target.value })} />
                 <Field id="f-share" label="Your share (parts)" type="number" inputMode="numeric" min="0" value={land.share} onChange={e => setLand({ ...land, share: e.target.value })} />
@@ -383,18 +383,17 @@ export default function AssetForm({ asset, defaults, indexes, onSaved, onCancel 
             )}
             <p className="text-[12px] text-ink-muted mt-3">
               {kind === 'car'
-                ? 'Defaults come from 296 used ID.3 Pro S listings (AutoScout24, Nov 2026).'
+                ? 'Editable defaults; appraisals override the model.'
                 : property
-                  ? `The building loses value in a straight line over its useful life (80 years is standard for houses and apartments); land and building follow ${s.price_index ? 'the index (it holds building age constant, so the two don’t double-count)' : 'the yearly change'}. Appraisals re-anchor the value.`
+                  ? `Straight-line building depreciation (80 years standard); land and building follow ${s.price_index ? 'the price index' : 'the yearly change'}. Appraisals re-anchor the curve.`
                   : 'Appraisals re-anchor the value.'}
             </p>
           </FormCard>
         </div>
 
         <aside aria-labelledby="f-sum" className="rounded-apple border border-divider bg-inset p-4 md:p-5 min-w-0" style={{ flex: '1 1 280px' }}>
-          <h3 id="f-sum" className={cardTitleCls}>{s.purchase_date ? `On ${fmtDateLong(s.purchase_date)}` : 'On purchase'}</h3>
-          <p className="text-[13px] text-ink-muted mb-3">What this does to your net worth</p>
-          <table className="w-full text-[14px] border-collapse">
+          <h3 id="f-sum" className={cardTitleCls}>{s.purchase_date ? `On ${fmtDateLong(s.purchase_date)}` : 'Purchase impact'}</h3>
+          <table className="w-full text-[14px] border-collapse mt-2">
             <tbody>
               <tr className="border-b border-divider"><th scope="row" className="py-2 text-left font-normal text-ink-body">Market value</th><td className="py-2 text-right text-ink" data-privacy="blur">{fmtEUR(price, { sign: true })}</td></tr>
               <tr className="border-b border-divider"><th scope="row" className="py-2 text-left font-normal text-ink-body">Own funds spent</th><td className={`py-2 text-right ${ownFunds > 0 ? 'text-claret' : 'text-ink'}`} data-privacy="blur">{fmtEUR(-Math.max(0, ownFunds))}</td></tr>
@@ -402,10 +401,11 @@ export default function AssetForm({ asset, defaults, indexes, onSaved, onCancel 
               <tr><th scope="row" className="pt-2.5 text-left font-semibold text-ink">Net worth change</th><td className={`pt-2.5 text-right font-semibold ${costs > 0 ? 'text-claret' : 'text-ink'}`} data-privacy="blur">{fmtEUR(costs > 0 ? -costs : 0)}</td></tr>
             </tbody>
           </table>
-          <p className="text-[12px] text-ink-muted mt-3">
-            {costs > 0 ? <>Own funds include <span data-privacy="blur">{fmtEUR(costs)}</span> of purchase costs; that part is lost, the rest turns into the asset.</> : 'Cash turns into the asset. From then on its value change shows as “Property and vehicles”.'}
-            {withLoan && price > 0 && <> Yours at handover: <span data-privacy="blur">{fmtEUR(price - loanAmount)}</span> ({fmtPct(((price - loanAmount) / price) * 100, { digits: 0 })}).</>}
-          </p>
+          {withLoan && price > 0 && (
+            <p className="text-[12px] text-ink-muted mt-3">
+              Equity at handover: <span data-privacy="blur">{fmtEUR(price - loanAmount)}</span> ({fmtPct(((price - loanAmount) / price) * 100, { digits: 0 })}).
+            </p>
+          )}
           {withLoan && annuity(loan) != null && !loan.monthly_payment && (
             <p className="text-[12px] text-ink-muted mt-1.5">Monthly payment <span data-privacy="blur">{fmtEUR(annuity(loan) as number, { cents: true })}</span>.</p>
           )}

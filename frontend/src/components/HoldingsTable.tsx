@@ -182,10 +182,8 @@ export default function HoldingsTable({ holdings, expandedKey, onToggle, detail 
 
   const footnote = (
     <p className="mt-3 text-[12px] text-ink-muted">
-      Average cost is shown in the currency you paid. Cost basis is the average purchase cost in EUR, each purchase
-      converted at the ECB rate of its date; value uses today’s price and rate, so gain and gain % include currency
-      movement since purchase. Tax is worked out first in, first out, which can differ after partial sales.
-      {unpriced > 0 && ` ${unpriced} ${unpriced === 1 ? 'holding has' : 'holdings have'} no market price and ${unpriced === 1 ? 'is' : 'are'} shown at cost.`}
+      Average cost in trade currency; value and gain in EUR (incl. FX). Tax uses FIFO.
+      {unpriced > 0 && ` ${unpriced} unpriced ${unpriced === 1 ? 'holding shown' : 'holdings shown'} at cost.`}
     </p>
   );
 

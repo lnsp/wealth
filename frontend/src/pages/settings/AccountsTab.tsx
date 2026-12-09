@@ -36,7 +36,7 @@ const ACCOUNT_TYPES: [string, string][] = [
 
 /** German tax wrappers keep their legal names; the gloss says what they are. */
 const TAX_TREATMENTS: [string, string][] = [
-  ['taxable', 'Taxable (Abgeltungssteuer, flat tax on capital income)'],
+  ['taxable', 'Taxable (Abgeltungssteuer)'],
   ['bav', 'bAV (company pension)'],
   ['riester', 'Riester (subsidised private pension)'],
   ['rurup', 'Rürup (tax-deductible basic pension)'],
@@ -76,7 +76,7 @@ function isinError(text: string, required: boolean): string | undefined {
   return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(v) ? undefined : 'Enter a 12-character ISIN, e.g. US02079K1079';
 }
 
-const STOCK_ISIN_HINT = 'The employer stock held in this account. Morgan Stanley files don’t name it, so imports need it.';
+const STOCK_ISIN_HINT = 'Required for Morgan Stanley imports (files omit the stock ISIN).';
 
 function AddAccountForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [name, setName] = useState('');
@@ -135,7 +135,7 @@ function AddAccountForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
           {TAX_TREATMENTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </SelectField>
         {tax === 'bav' && (
-          <Field label="Employer match" unit="%" inputMode="decimal" hint="Optional. Share of your contribution the employer adds." value={match} onChange={e => setMatch(e.target.value)} error={matchErr} />
+          <Field label="Employer match" unit="%" inputMode="decimal" hint="Optional" value={match} onChange={e => setMatch(e.target.value)} error={matchErr} />
         )}
         {isMS && (
           <Field label="Stock ISIN" hint={STOCK_ISIN_HINT} value={isin} onChange={e => setIsin(e.target.value)} error={isinErr} autoComplete="off" spellCheck={false} />
@@ -340,7 +340,7 @@ function SymbolForm({ sec, onDone, onCancel }: { sec: Security; onDone: () => vo
       <div className="flex flex-wrap items-end gap-2.5">
         <Field
           label="Yahoo Finance ticker"
-          hint="The symbol Yahoo Finance lists this security under, for example VWCE.DE."
+          hint="e.g. VWCE.DE"
           value={symbol}
           onChange={e => setSymbol(e.target.value)}
           autoComplete="off"

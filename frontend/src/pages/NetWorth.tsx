@@ -421,7 +421,7 @@ export default function NetWorth() {
     ? [
       { label: 'Market', value: attribution.market_change ?? attribution.total_change },
       { label: 'Deposits and withdrawals', value: attribution.flows ?? 0 },
-      { label: 'Dividends and interest, after fees and taxes', value: attribution.income ?? 0 },
+      { label: 'Dividends & interest (net)', value: attribution.income ?? 0 },
       { label: 'Other (FX, property, loans)', value: attribution.other ?? 0 },
     ].filter(p => Math.abs(p.value) >= 1)
     : [];
@@ -646,9 +646,7 @@ function OverviewTab({
 
   return (
     <>
-      {/* One period control for the whole tab */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p className="text-[13px] text-ink-muted">The period applies to the change above and to every chart on this tab.</p>
+      <div className="mt-4 flex justify-end">
         <PeriodSelector value={period} onChange={onPeriodChange} periods={PERIODS} />
       </div>
 
@@ -670,7 +668,7 @@ function OverviewTab({
           tone={attr ? (attr.market > 0 ? 'positive' : attr.market < 0 ? 'negative' : 'neutral') : 'neutral'}
           money={!!attr}
           sublabel={attr
-            ? `Market and FX, before fees and taxes, ${attr.fromZero ? 'since tracking began' : `since ${fmtMonthShort(monthDate(attr.startMonth as string))}`}`
+            ? `Market & FX, ${attr.fromZero ? 'since start' : `since ${fmtMonthShort(monthDate(attr.startMonth as string))}`}`
             : wfStatus === 'loading' ? 'Loading…' : 'Not available'}
         />
       </MetricGrid>
@@ -805,16 +803,13 @@ function AttributionSection({ attr, status, onRetry, period }: { attr: PeriodAtt
   if (attr && attr.fromZero) {
     subtitle = (
       <>
-        What built today’s net worth of <span data-privacy="blur">{fmtEUR(attr.endNW)}</span> since tracking began in {fmtMonth(monthDate(attr.firstMonth))}.
-        {period !== 'All' && ' The history is shorter than the selected period.'} Each bar is one cause, drawn from zero.
+        Since {fmtMonth(monthDate(attr.firstMonth))}{period !== 'All' && ' (full available history)'}.
       </>
     );
   } else if (attr) {
     subtitle = (
       <>
-        Net worth {attr.net >= 0 ? 'rose' : 'fell'} from <span data-privacy="blur">{fmtEUR(attr.startNW)}</span> to <span data-privacy="blur">{fmtEUR(attr.endNW)}</span> between
-        the end of {fmtMonth(monthDate(attr.startMonth as string))} and {fmtMonth(monthDate(attr.endMonth))}. Each bar is one cause, drawn from zero.
-        Causes are tracked per month, so the start is the month end closest to the selected period. Market and FX is what remains after the other causes, so it includes currency moves on foreign cash.
+        {fmtMonth(monthDate(attr.startMonth as string))} to {fmtMonth(monthDate(attr.endMonth))}, by monthly cause.
       </>
     );
   }
@@ -823,7 +818,7 @@ function AttributionSection({ attr, status, onRetry, period }: { attr: PeriodAtt
   if (status === 'loading') body = <LoadingState message="Loading attribution" />;
   else if (status === 'error') body = <ErrorState message="The attribution couldn’t be loaded." onRetry={onRetry} />;
   else if (!attr || attr.causes.length === 0) {
-    body = <p className="text-[14px] text-ink-body">{attr ? 'Net worth did not change in this period.' : 'There is no attribution history yet. It appears after the first monthly snapshot.'}</p>;
+    body = <p className="text-[14px] text-ink-body">{attr ? 'No change in this period.' : 'Available after the first monthly snapshot.'}</p>;
   } else {
     const netLabel = attr.fromZero ? 'Net worth' : 'Net change';
     const cats = [...attr.causes.map(c => c.label), '', netLabel];
@@ -917,14 +912,12 @@ function GrowthSection({ attr, status, onRetry, crossoverMonth }: { attr: Period
   const points = attr?.points ?? [];
   const baseLabel = attr?.fromZero ? 'Contributions' : 'Start value plus contributions';
   const baseline = points.map(p => (attr ? attr.startNW + (p.contributions - attr.startContrib) : 0));
-  const lastNW = points.length ? points[points.length - 1].total : 0;
-  const lastBase = baseline.length ? baseline[baseline.length - 1] : 0;
   const ready = status === 'ready' && points.length > 1;
 
   return (
     <Section
       title="Growth Over Time"
-      subtitle={ready ? 'Net worth at each month end against what was paid in. The gap between the lines is what markets and revaluation added or took away.' : undefined}
+      subtitle={ready ? 'Month-end net worth vs. contributions.' : undefined}
       actions={ready ? (
         <ChartLegend items={[
           { label: 'Net worth', color: tc.forest, style: 'solid' },
@@ -935,7 +928,7 @@ function GrowthSection({ attr, status, onRetry, crossoverMonth }: { attr: Period
       {status === 'loading' && <LoadingState message="Loading growth chart" />}
       {status === 'error' && <ErrorState message="The growth chart couldn’t be loaded." onRetry={onRetry} />}
       {status === 'ready' && points.length <= 1 && (
-        <p className="text-[14px] text-ink-body">Growth is tracked per month. The chart appears once there are two month ends to compare.</p>
+        <p className="text-[14px] text-ink-body">Available after two monthly snapshots.</p>
       )}
       {ready && (
         <>
@@ -961,11 +954,11 @@ function GrowthSection({ attr, status, onRetry, crossoverMonth }: { attr: Period
               ],
             }}
           />
-          <p className="text-[13px] text-ink-muted mt-2">
-            Latest month: net worth <span data-privacy="blur">{fmtEUR(lastNW)}</span>, {baseLabel.toLowerCase()} <span data-privacy="blur">{fmtEUR(lastBase)}</span>,
-            a difference of <span className={toneCls(lastNW - lastBase)} data-privacy="blur">{fmtEUR(lastNW - lastBase, { sign: true })}</span>.
-            {crossoverMonth && <> Cumulative returns first exceeded contributions in {fmtMonth(monthDate(crossoverMonth))}.</>}
-          </p>
+          {crossoverMonth && (
+            <p className="text-[13px] text-ink-muted mt-2">
+              Returns exceeded contributions in {fmtMonth(monthDate(crossoverMonth))}.
+            </p>
+          )}
         </>
       )}
     </Section>
@@ -1010,10 +1003,7 @@ function AllocationSection({ accounts, holdings, physicalValue }: { accounts: Ac
     <Section
       title="Asset Allocation"
       subtitle={gross > 0 ? (
-        <>
-          Share of gross assets, <span data-privacy="blur">{fmtEUR(gross)}</span>.
-          {physicalValue > 0 && ' Real assets are property and vehicles at current valuation, before loans.'}
-        </>
+        <>Gross assets: <span data-privacy="blur">{fmtEUR(gross)}</span>.</>
       ) : undefined}
     >
       {positive.length === 0 ? (
@@ -1090,7 +1080,7 @@ function CounterpartySection({ accounts }: { accounts: Account[] }) {
   return (
     <Section
       title="Counterparty Exposure"
-      subtitle={total > 0 ? <>Where securities and cash of <span data-privacy="blur">{fmtEUR(total)}</span> are held.</> : undefined}
+      subtitle={total > 0 ? <>Total: <span data-privacy="blur">{fmtEUR(total)}</span>.</> : undefined}
     >
       {rows.length === 0 ? (
         <p className="text-[14px] text-ink-body">No bank or brokerage balances to show yet.</p>
@@ -1140,10 +1130,8 @@ function CounterpartySection({ accounts }: { accounts: Account[] }) {
             </table>
           </div>
           <p className="text-[12px] text-ink-muted mt-2.5">
-            Securities in a brokerage account are Sondervermögen (segregated assets) and stay yours if the institution fails.
-            Cash is covered by statutory deposit insurance (Einlagensicherung; at savings banks, Institutssicherung) up to {fmtEUR(DEPOSIT_INSURANCE_LIMIT)} per institution;
-            “near limit” starts at {fmtEUR(DEPOSIT_INSURANCE_NEAR)}.
-            {rows.some(r => r.status === 'other' && r.cash > 0) && ' Cash at a US broker such as Morgan Stanley is protected by SIPC (up to US$ 250,000 against the broker failing), not by EU deposit insurance.'}
+            Securities are segregated assets (Sondervermögen). Cash is insured up to {fmtEUR(DEPOSIT_INSURANCE_LIMIT)} per EU institution (near limit from {fmtEUR(DEPOSIT_INSURANCE_NEAR)}).
+            {rows.some(r => r.status === 'other' && r.cash > 0) && ' US broker cash is covered by SIPC up to US$ 250,000.'}
           </p>
         </>
       )}
@@ -1231,22 +1219,22 @@ function GoalsSections({ goals, accounts, holdings }: { goals: GoalProgress[]; a
     const yearsLeft = g.months_remaining / 12;
     // Critical: short-horizon goal (<3 years) funded mostly by equities
     if (yearsLeft > 0 && yearsLeft < 3 && equity !== null && equity >= 50) {
-      mismatches.push({ goal: g.name, severity: 'critical', message: `Due in ${fmtDuration(g.months_remaining)} but ${equity} % of ${funding.label} is in equities. A market crash could prevent reaching the target. Consider moving to cash or bonds.` });
+      mismatches.push({ goal: g.name, severity: 'critical', message: `Due in ${fmtDuration(g.months_remaining)}, with ${equity} % of ${funding.label} in equities.` });
     }
     // Moderate: long-horizon goal (>10 years) sitting in cash
     if (yearsLeft > 10 && equity !== null && equity <= 10) {
-      mismatches.push({ goal: g.name, severity: 'moderate', message: `${Math.floor(yearsLeft)}-year horizon but ${funding.label} is ${equity === 0 ? 'all' : 'almost all'} cash. Cash returns may not keep pace with inflation. Consider equities for long-term growth.` });
+      mismatches.push({ goal: g.name, severity: 'moderate', message: `${Math.floor(yearsLeft)}-year horizon, with ${funding.label} ${equity === 0 ? 'all' : 'mostly'} in cash.` });
     }
     // Over-funded
     if (g.progress_pct > 110) {
-      mismatches.push({ goal: g.name, severity: 'info', message: <>{fmtPct(g.progress_pct, { digits: 0 })} funded (<span data-privacy="blur">{fmtEUR(g.current_value - g.target_amount)}</span> above target). Consider reallocating the excess to other goals.</> });
+      mismatches.push({ goal: g.name, severity: 'info', message: <>{fmtPct(g.progress_pct, { digits: 0 })} funded (<span data-privacy="blur">{fmtEUR(g.current_value - g.target_amount)}</span> above target).</> });
     }
     // Shortfall: behind schedule with less than half funded and under five years left
     if (g.status === 'behind' && g.months_remaining > 0 && g.progress_pct < 50 && yearsLeft < 5) {
       const shortfall = g.target_amount - g.projected_value;
       if (shortfall > 0) {
         const topUp = monthlyTopUp(shortfall, g.months_remaining, g.assumed_return_pct);
-        mismatches.push({ goal: g.name, severity: 'critical', message: <>Projected shortfall of <span data-privacy="blur">{fmtEUR(shortfall)}</span>. Increase contributions by <span data-privacy="blur">{fmtEUR(topUp)}</span> a month, at the assumed {fmtPct(g.assumed_return_pct)} return, to close the gap.</> });
+        mismatches.push({ goal: g.name, severity: 'critical', message: <>Projected shortfall of <span data-privacy="blur">{fmtEUR(shortfall)}</span> (+<span data-privacy="blur">{fmtEUR(topUp)}</span>/mo needed at {fmtPct(g.assumed_return_pct)} return).</> });
       }
     }
   });
@@ -1279,7 +1267,7 @@ function GoalsSections({ goals, accounts, holdings }: { goals: GoalProgress[]; a
 
   return (
     <>
-      <Section title="Goals" subtitle="Each goal counts the balance of its funding account, or else a share of liquid wealth handed out in priority order, so no euro counts twice. The projection grows only that amount.">
+      <Section title="Goals" subtitle="Funded by linked accounts or liquid wealth in priority order.">
         <ul className="divide-y divide-divider">
           {goals.map(g => {
             // Clamp the bar to [0, 100] — progress can overshoot.
@@ -1342,7 +1330,7 @@ function GoalsSections({ goals, accounts, holdings }: { goals: GoalProgress[]; a
       </Section>
 
       {goalPaths.length > 0 && (
-        <Section title="Glide Path" subtitle="The recommended share of equities falls as each goal approaches its target date. “Actual” is the share of equities in the money funding the goal: its account, or liquid wealth.">
+        <Section title="Glide Path" subtitle="Recommended vs. actual equity share by time to target.">
           <EChartWrapper
             height="240px"
             option={{
@@ -1383,8 +1371,8 @@ function GoalsSections({ goals, accounts, holdings }: { goals: GoalProgress[]; a
         <Section
           title="Goal Priority"
           subtitle={hasShortfall
-            ? <>Budget shortfall: <span data-privacy="blur">{fmtEUR(totalNeeded)}</span> a month needed but only <span data-privacy="blur">{fmtEUR(budget)}</span> available. Contributions are allocated by priority.</>
-            : 'Goals ranked by priority, which is set when a goal is added on the Portfolio page.'}
+            ? <><span data-privacy="blur">{fmtEUR(totalNeeded)}</span>/mo needed, <span data-privacy="blur">{fmtEUR(budget)}</span>/mo available.</>
+            : 'Ranked by priority (set under Portfolio).'}
         >
           <ol className="divide-y divide-divider">
             {allocations.map((g, i) => (
@@ -1406,11 +1394,6 @@ function GoalsSections({ goals, accounts, holdings }: { goals: GoalProgress[]; a
               </li>
             ))}
           </ol>
-          {hasShortfall && (
-            <p className="text-[13px] text-ink-body mt-3">
-              Increase the budget by <span data-privacy="blur">{fmtEUR(totalNeeded - budget)}</span> a month to fully fund all goals.
-            </p>
-          )}
         </Section>
       )}
     </>
@@ -1506,7 +1489,7 @@ function ProjectionTab() {
       <div className="mt-6">
         <EmptyState
           title="Nothing to project yet"
-          message="The projection starts from your securities and cash. Import transactions to see where they could go."
+          message="Import transactions to project your investable wealth."
           action={{ label: 'Go to Settings', href: '/settings' }}
         />
       </div>
@@ -1550,7 +1533,7 @@ function ProjectionTab() {
     setActiveScenarios(prev => new Set([...prev, updated.length - 1]));
   };
   const deleteScenario = async (i: number) => {
-    const ok = await confirm({ title: `Delete scenario “${savedScenarios[i].name}”?`, body: 'The saved comparison line is removed from this browser.', confirmLabel: 'Delete scenario' });
+    const ok = await confirm({ title: `Delete scenario “${savedScenarios[i].name}”?`, body: 'Removed from this browser.', confirmLabel: 'Delete scenario' });
     if (!ok) return;
     const updated = savedScenarios.filter((_, j) => j !== i);
     setSavedScenarios(updated);
@@ -1577,7 +1560,7 @@ function ProjectionTab() {
         title="Wealth Projection"
         subtitle={
           <>
-            Investable wealth (cash and securities in every account, pension included) so far, and where it goes under the assumptions below. Property, vehicles and their loans are not projected.
+            Investable wealth (cash and securities; excludes property, vehicles and loans).
             {projData.target_amount > 0 && <> {projData.target_goal_name ? <>Goal “{projData.target_goal_name}”</> : 'Target'}: <span data-privacy="blur">{fmtEUR(projData.target_amount)}</span>.</>}
           </>
         }
@@ -1704,7 +1687,7 @@ function ProjectionTab() {
         <SectionBoundary>
           <Section
             title="Projection Milestones"
-            subtitle={<>Projected investable wealth, assuming a return of {fmtPct(projData.return_pct)} per year and <span data-privacy="blur">{fmtEUR(projData.contribution)}</span> paid in each month. “Contributed” is what you pay in from today, on top of today’s value. “Real” is in today’s money at 2 % inflation.</>}
+            subtitle={<>At {fmtPct(projData.return_pct)}/yr return, <span data-privacy="blur">{fmtEUR(projData.contribution)}</span>/mo contribution, and 2 % inflation.</>}
           >
             {/* Phones: cards */}
             <ul className="md:hidden flex flex-col gap-2.5">
@@ -1760,9 +1743,9 @@ function ProjectionTab() {
         <SectionBoundary>
           <Section
             title="Projection Accuracy"
-            subtitle={acc.diff_pct >= 0
-              ? `Investable wealth is ${fmtPct(acc.diff_pct)} above the default projection made ${acc.months_ago} months ago${acc.assumed_contribution != null ? ` (${fmtEUR(acc.assumed_contribution)} a month at ${fmtPct(acc.assumed_return_pct ?? 0)})` : ''}.`
-              : `Investable wealth is ${fmtPct(Math.abs(acc.diff_pct))} below the default projection made ${acc.months_ago} months ago${acc.assumed_contribution != null ? ` (${fmtEUR(acc.assumed_contribution)} a month at ${fmtPct(acc.assumed_return_pct ?? 0)})` : ''}.`}
+            subtitle={acc.assumed_contribution != null
+              ? `Default projection from ${acc.months_ago} months ago (${fmtEUR(acc.assumed_contribution)}/mo at ${fmtPct(acc.assumed_return_pct ?? 0)}).`
+              : `Default projection from ${acc.months_ago} months ago.`}
           >
             <MetricGrid>
               <MetricCard label={`${acc.months_ago} months ago`} value={fmtEUR(acc.past_value)} sublabel="Starting value" />
@@ -1797,7 +1780,7 @@ function SensitivitySection({ bars, baseline }: { bars: NonNullable<ProjectionDa
   return (
     <Section
       title="Sensitivity Analysis"
-      subtitle={<>Projected investable wealth at the end of the horizon when one assumption changes. Bars start at the baseline of <span data-privacy="blur">{fmtEUR(baseline)}</span>; the labels show the resulting value.</>}
+      subtitle={<>End-of-horizon value vs. <span data-privacy="blur">{fmtEUR(baseline)}</span> baseline, varying one input at a time.</>}
       actions={<ChartLegend items={[{ label: 'Pessimistic', color: tc.claret, style: 'box' }, { label: 'Optimistic', color: tc.forest, style: 'box' }]} />}
     >
       <EChartWrapper
@@ -1842,7 +1825,7 @@ function SensitivitySection({ bars, baseline }: { bars: NonNullable<ProjectionDa
         }}
       />
       <p className="text-[12px] text-ink-muted mt-2">
-        Ranges: return 3 percentage points lower or higher, contribution 500 € a month lower or higher, starting value 20 % lower or higher.
+        Ranges: ±3 pp return, ±500 €/mo contribution, ±20 % starting value.
       </p>
     </Section>
   );
@@ -1905,11 +1888,10 @@ function AccountsTab({ accounts, allSnapshots }: { accounts: Account[]; allSnaps
         <Section
           first
           title="Breakdown Over Time"
-          subtitle={`Cash, investments${hasPhysical ? ' and property after loans' : ''}, stacked so the top edge is net worth. Showing ${PERIOD_PHRASE[period] === 'all time' ? 'all recorded history' : `the change ${PERIOD_PHRASE[period]}`}.`}
           actions={<PeriodSelector value={period} onChange={setPeriod} periods={PERIODS} />}
         >
           {chartSnapshots.length < 2 ? (
-            <p className="text-[14px] text-ink-body">There are not enough snapshots in this period yet. Choose a longer period.</p>
+            <p className="text-[14px] text-ink-body">Not enough snapshots for this period.</p>
           ) : (
             <>
               <ChartLegend items={bands.map(b => ({ label: b.name, color: b.color, style: 'box' as const }))} className="mb-2" />
@@ -1943,7 +1925,7 @@ function AccountsTab({ accounts, allSnapshots }: { accounts: Account[]; allSnaps
       </SectionBoundary>
 
       <SectionBoundary>
-        <Section title="Accounts" subtitle="Balances in euros, grouped by kind of account.">
+        <Section title="Accounts">
           {accounts.length === 0 ? (
             <EmptyState title="No accounts yet" message="Create an account in Settings and import its transactions to see it here." action={{ label: 'Go to Settings', href: '/settings?tab=accounts' }} />
           ) : (

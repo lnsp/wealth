@@ -57,12 +57,12 @@ export default function WithdrawalSources() {
     <Section
       id="withdrawal-sources"
       title="Withdrawal Sources"
-      subtitle={`What each account could be worth at retirement (age ${retireAge}) and how withdrawals from it are taxed.`}
+      subtitle={`Projected balances at age ${retireAge} and withdrawal tax treatment.`}
     >
       {sources.length === 0 ? (
         <EmptyState
           title="No accounts with a balance"
-          message="Withdrawal sources are projected from your active accounts. Add an account or import transactions first."
+          message="Add an account or import transactions first."
           action={{ label: 'Go to Settings', href: '/settings' }}
         />
       ) : (
@@ -72,8 +72,7 @@ export default function WithdrawalSources() {
             <NumberField label="Other accounts growth" unit="% p.a." value={otherGrowth} onValueChange={v => setGrowthOther(String(v))} />
           </div>
           <p className="mt-2 text-[13px] text-ink-muted">
-            Assumes today’s balances grow at these rates for {yearsToRetire} {yearsToRetire === 1 ? 'year' : 'years'} with no further deposits.
-            Company, Riester and Rürup pensions pay out from age {PRIVATE_PENSION_EARLIEST_AGE} at the earliest.
+            Current balances compounded for {yearsToRetire} {yearsToRetire === 1 ? 'year' : 'years'} with no further deposits. bAV, Riester, and Rürup unlock at age {PRIVATE_PENSION_EARLIEST_AGE}.
           </p>
 
           <ul className="mt-4 border-t border-divider">

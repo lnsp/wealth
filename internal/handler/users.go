@@ -301,7 +301,7 @@ func (h *UsersHandler) HandleSetupTOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if user.TOTPEnabled {
-		writeError(w, http.StatusConflict, "2FA is already enabled — disable it first")
+		writeError(w, http.StatusConflict, "2FA is already enabled; disable it first")
 		return
 	}
 
@@ -361,7 +361,7 @@ func (h *UsersHandler) HandleVerifyTOTP(w http.ResponseWriter, r *http.Request) 
 		h.totpMu.Lock()
 		delete(h.pendingTOTP, id)
 		h.totpMu.Unlock()
-		writeError(w, http.StatusConflict, "2FA is already enabled — disable it first")
+		writeError(w, http.StatusConflict, "2FA is already enabled; disable it first")
 		return
 	}
 
@@ -384,7 +384,7 @@ func (h *UsersHandler) HandleVerifyTOTP(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	} else {
-		writeError(w, http.StatusBadRequest, "TOTP not set up — call setup first")
+		writeError(w, http.StatusBadRequest, "TOTP setup not started")
 		return
 	}
 

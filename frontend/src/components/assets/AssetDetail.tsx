@@ -85,7 +85,6 @@ export default function AssetDetail({ asset: a, loans, onBack, onEdit, onOpenLoa
     };
   }, [a, hasLoan, tc]);
 
-  const last = a.curve[a.curve.length - 1];
   const remove = async () => {
     const ok = await confirm({
       title: `Delete ${a.name}${hasLoan ? ' and its loan' : ''}?`,
@@ -138,7 +137,7 @@ export default function AssetDetail({ asset: a, loans, onBack, onEdit, onOpenLoa
             sublabel={`${a.index.latest_quarter}${a.index.year_over_year != null ? ` · ${fmtPct(a.index.year_over_year * 100, { sign: true })} in a year` : ''} · Destatis via Eurostat`} />
         )}
         {a.car && <MetricCard money={false} label="Odometer (estimate)" value={fmtKm(a.car.odometer_estimate_km)} sublabel={a.pct_of_list != null ? `${fmtPct(a.pct_of_list, { digits: 0 })} of list price` : undefined} />}
-        {hasLoan && a.current_value > 0 && <MetricCard money={false} label="Loan-to-value" value={fmtPct((a.owed / a.current_value) * 100, { digits: 0 })} sublabel="Owed as a share of the value" />}
+        {hasLoan && a.current_value > 0 && <MetricCard money={false} label="Loan-to-value" value={fmtPct((a.owed / a.current_value) * 100, { digits: 0 })} />}
         <MetricCard money={false} label="Tax on a sale" value={a.tax_free_from ? (a.tax_free_from <= today() ? 'None' : `Until ${fmtDate(a.tax_free_from)}`) : 'None'} sublabel={a.tax_note} />
       </MetricGrid>
 
@@ -151,11 +150,10 @@ export default function AssetDetail({ asset: a, loans, onBack, onEdit, onOpenLoa
         )}
         <p className="text-[12px] text-ink-muted mt-1">
           {a.car
-            ? `Forecast at ${fmtKm(a.expected_km_per_year)} / year.`
+            ? `Forecast at ${fmtKm(a.expected_km_per_year)}/yr.`
             : a.index
-              ? `Prices follow the house price index (Destatis via Eurostat) up to ${a.index.latest_quarter}, then ${fmtPct(a.price_drift * 100, { sign: true })} / year${a.property?.has_building_aging ? '; the building ages in a straight line' : ''}${hasLoan ? '; the loan continues as agreed' : ''}.`
-              : `Forecast: prices ${fmtPct(a.price_drift * 100, { sign: true })} / year${a.property?.has_building_aging ? ', building ages in a straight line' : ''}${hasLoan ? ', loan continues as agreed' : ''}.`}
-          {last && <> In {new Date(last.date).getFullYear()}: worth <span data-privacy="blur">{fmtEUR(last.value)}</span>{hasLoan ? <>, owed <span data-privacy="blur">{fmtEUR(last.owed)}</span></> : ''}.</>}
+              ? `House price index to ${a.index.latest_quarter}, then ${fmtPct(a.price_drift * 100, { sign: true })}/yr${a.property?.has_building_aging ? ', straight-line building ageing' : ''}.`
+              : `Forecast: ${fmtPct(a.price_drift * 100, { sign: true })}/yr${a.property?.has_building_aging ? ', straight-line building ageing' : ''}.`}
         </p>
       </section>
 
@@ -190,12 +188,12 @@ export default function AssetDetail({ asset: a, loans, onBack, onEdit, onOpenLoa
               <tr><th scope="row" className="pt-2.5 text-left font-semibold text-ink">Cost basis</th><td className="pt-2.5 text-right font-semibold text-ink" data-privacy="blur">{fmtEUR(a.cost_basis)}</td></tr>
             </tbody>
           </table>
-          {a.purchase_costs > 0 && <p className="text-[12px] text-ink-muted mt-2.5">Purchase costs lowered net worth on {fmtDateLong(a.purchase_date)} (“Purchase costs” in attribution); the cost basis is kept for tax.</p>}
+          {a.purchase_costs > 0 && <p className="text-[12px] text-ink-muted mt-2.5">Purchase costs recorded on {fmtDateLong(a.purchase_date)}; included in tax cost basis.</p>}
           {a.notarized_date && <p className="text-[12px] text-ink-muted mt-1">Notarised {fmtDateLong(a.notarized_date)}.</p>}
           <div className="mt-4">
             <h4 className="label-caps mb-1">Linked payments</h4>
             {a.linked_transactions.length === 0 ? (
-              <p className="text-[13px] text-ink-muted">None — the purchase counts as money from untracked accounts. <button type="button" onClick={onEdit} className={linkBtnCls}>Link payments</button></p>
+              <p className="text-[13px] text-ink-muted">None linked. <button type="button" onClick={onEdit} className={linkBtnCls}>Link payments</button></p>
             ) : (
               <ul className="text-[13px] divide-y divide-divider">
                 {a.linked_transactions.map(t => (
@@ -271,7 +269,7 @@ export default function AssetDetail({ asset: a, loans, onBack, onEdit, onOpenLoa
           <h3 id="d-fin" className={cardTitleCls}>Financing</h3>
           {!addingLoan && <AddChip onClick={() => setAddingLoan(true)}>Add loan</AddChip>}
         </div>
-        {loans.length === 0 && !addingLoan && <p className="text-[13px] text-ink-muted">No loan — {a.kind === 'car' ? 'paid in cash' : 'fully owned'}.</p>}
+        {loans.length === 0 && !addingLoan && <p className="text-[13px] text-ink-muted">No loan recorded.</p>}
         <div className="space-y-2">
           {loans.map(l => (
             <button key={l.id} type="button" onClick={() => onOpenLoan(l.id)} className="w-full text-left flex flex-wrap justify-between items-center gap-4 p-3 min-h-[44px] rounded-apple border border-divider hover:border-forest transition-colors">

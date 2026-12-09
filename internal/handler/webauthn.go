@@ -195,7 +195,7 @@ func (h *WebAuthnHandler) HandleFinishRegistration(w http.ResponseWriter, r *htt
 
 	entry, ok := h.takeSession("reg:" + userID)
 	if !ok {
-		writeError(w, http.StatusBadRequest, "no registration session — call begin first")
+		writeError(w, http.StatusBadRequest, "no active registration session")
 		return
 	}
 
@@ -288,13 +288,13 @@ func (h *WebAuthnHandler) HandleFinishLogin(w http.ResponseWriter, r *http.Reque
 	cookie, err := r.Cookie(webauthnCeremonyCookie)
 	clearCeremonyCookie(w, r)
 	if err != nil || cookie.Value == "" {
-		writeError(w, http.StatusBadRequest, "no passkey login session — call begin first")
+		writeError(w, http.StatusBadRequest, "no active passkey login session")
 		return
 	}
 
 	entry, ok := h.takeSession("login:" + cookie.Value)
 	if !ok {
-		writeError(w, http.StatusBadRequest, "passkey login session expired — try again")
+		writeError(w, http.StatusBadRequest, "passkey login session expired")
 		return
 	}
 

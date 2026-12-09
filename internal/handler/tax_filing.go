@@ -696,46 +696,46 @@ func computeAnlageKAP(in anlageKAPInput) anlageKAPResult {
 		}
 	}
 
-	const certHint = "From your bank's Steuerbescheinigung. The amount shown is this app's estimate to check the certificate against."
+	const certHint = "Estimate; verify against your bank's Steuerbescheinigung."
 	add := func(line int, desc, hint string, amount float64, section string, estimate bool) {
 		res.Lines = append(res.Lines, kapLine{Line: line, Description: desc, Hint: hint, Amount: round2c(amount), Section: section, Estimate: estimate})
 	}
 	if hasDomestic && (nonZero(l7) || nonZero(l8) || nonZero(l12) || nonZero(l13)) {
-		add(7, kapDescLine7, certHint+" It is the bank's figure after its own loss offsetting.", l7, "domestic", true)
+		add(7, kapDescLine7, certHint+" After internal loss offsetting.", l7, "domestic", true)
 		if nonZero(l8) {
-			add(8, kapDescLine8, "Share-sale gains contained in line 7. "+certHint, l8, "domestic", true)
+			add(8, kapDescLine8, "Share gains included in line 7. "+certHint, l8, "domestic", true)
 		}
-		lossHint := "Only with a Verlustbescheinigung (loss certificate), which you must request from the bank by 15 December (§ 43a Abs. 3 S. 4 EStG). Without one the bank carries the loss forward and this line stays empty."
+		lossHint := "Requires a Verlustbescheinigung requested by 15 December (§ 43a Abs. 3 S. 4 EStG); otherwise carried forward by the bank."
 		if nonZero(l12) {
 			add(12, kapDescLine12, lossHint, l12, "domestic", true)
 		}
 		if nonZero(l13) {
-			add(13, kapDescLine13, lossHint+" Share losses only offset share gains.", l13, "domestic", true)
+			add(13, kapDescLine13, lossHint+" Share losses offset share gains only.", l13, "domestic", true)
 		}
 	}
 	res.Lines = append(res.Lines, kapLine{
 		Line: 16, Description: kapDescLine16, Section: "domestic", Blank: true,
-		Hint: "The allowance your bank actually applied under your Freistellungsauftrag, as shown on its Steuerbescheinigung. Enter 0 or leave it empty if no bank applied one. This app cannot know it, so it never fills this line in; the tax office grants the rest of the Sparer-Pauschbetrag itself.",
+		Hint: "Allowance applied by your bank (from Steuerbescheinigung). Left blank here; enter 0 if none applied.",
 	})
 	if hasForeignDirect {
-		add(19, kapDescLine19, "Income at brokers that withhold no German tax, with gains and losses already netted in; lines 20 to 23 break it down. Funds go on Anlage KAP-INV instead.", l19, "foreign", false)
+		add(19, kapDescLine19, "Foreign broker income without German withholding, net of gains and losses (excluding funds on Anlage KAP-INV).", l19, "foreign", false)
 		if nonZero(l20) {
-			add(20, kapDescLine20, "Gains from selling shares, contained in line 19.", l20, "foreign", false)
+			add(20, kapDescLine20, "Share gains included in line 19.", l20, "foreign", false)
 		}
 		if nonZero(l22) {
-			add(22, kapDescLine22, "Losses from selling anything other than shares or funds, contained in line 19. Enter as a positive amount.", l22, "foreign", false)
+			add(22, kapDescLine22, "Non-share, non-fund losses included in line 19 (enter positive).", l22, "foreign", false)
 		}
 		if nonZero(l23) {
-			add(23, kapDescLine23, "Losses from selling shares, contained in line 19. Enter as a positive amount. They only offset share gains.", l23, "foreign", false)
+			add(23, kapDescLine23, "Share losses included in line 19 (enter positive; offsets share gains only).", l23, "foreign", false)
 		}
 	}
 	if hasDomestic && nonZero(germanTax) {
 		kapESt, soli, church := splitGermanWithholding(germanTax, in.ChurchRate)
-		taxHint := "From your Steuerbescheinigung. Estimate: the tax column of your German bank transactions"
+		taxHint := "Estimate from German bank transactions; verify against Steuerbescheinigung"
 		if in.ChurchRate > 0 {
-			taxHint += fmt.Sprintf(", split at a %.0f %% church-tax rate.", in.ChurchRate*100)
+			taxHint += fmt.Sprintf(" (%.0f %% church tax).", in.ChurchRate*100)
 		} else {
-			taxHint += ", with no church tax."
+			taxHint += " (no church tax)."
 		}
 		add(37, kapDescLine37, taxHint, kapESt, "taxes", true)
 		add(38, kapDescLine38, taxHint, soli, "taxes", true)
@@ -744,7 +744,7 @@ func computeAnlageKAP(in anlageKAPInput) anlageKAPResult {
 		}
 	}
 	if nonZero(foreignTax) {
-		add(41, kapDescLine41, "Foreign tax withheld on dividends and interest at foreign brokers. Creditable only up to the treaty rate (15 % on US dividends with a W-8BEN); keep the broker's statement as proof.", foreignTax, "taxes", false)
+		add(41, kapDescLine41, "Foreign withholding tax on dividends/interest (creditable up to treaty rate, e.g. 15 % US with W-8BEN).", foreignTax, "taxes", false)
 	}
 
 	for t := fundType(0); t < fundTypeCount; t++ {
@@ -752,17 +752,17 @@ func computeAnlageKAP(in anlageKAPInput) anlageKAPResult {
 		if hasInv[t][0] {
 			res.InvLines = append(res.InvLines, kapLine{Line: kapInvDistLine[t], Section: "inv", Amount: round2c(inv[t].dist),
 				Description: "Ausschüttungen aus " + name,
-				Hint:        "Distributions received, before Teilfreistellung; the tax office applies the partial exemption."})
+				Hint:        "Gross distributions before Teilfreistellung."})
 		}
 		if hasInv[t][1] {
 			res.InvLines = append(res.InvLines, kapLine{Line: kapInvVPLine[t], Section: "inv", Amount: round2c(inv[t].vp),
 				Description: "Vorabpauschalen aus " + name,
-				Hint:        fmt.Sprintf("Vorabpauschale for %d, deemed received in January %d, before Teilfreistellung. Check against the calculation on page 2 of the form.", in.Year-1, in.Year)})
+				Hint:        fmt.Sprintf("Gross %d Vorabpauschale (deemed Jan %d), before Teilfreistellung.", in.Year-1, in.Year)})
 		}
 		if hasInv[t][2] {
 			res.InvLines = append(res.InvLines, kapLine{Line: kapInvSaleLine[t], Section: "inv", Amount: round2c(inv[t].sale),
 				Description: "Gewinne/Verluste aus der Veräußerung von Anteilen an " + name,
-				Hint:        "Gain or loss from selling fund units, before Teilfreistellung, after subtracting the Vorabpauschalen already taxed while you held them (§ 19 Abs. 1 S. 3 InvStG)."})
+				Hint:        "Gross fund sale gain/loss before Teilfreistellung, net of previously taxed Vorabpauschalen (§ 19 Abs. 1 S. 3 InvStG)."})
 		}
 	}
 	sort.SliceStable(res.InvLines, func(i, j int) bool { return res.InvLines[i].Line < res.InvLines[j].Line })
@@ -778,7 +778,7 @@ func computeAnlageKAP(in anlageKAPInput) anlageKAPResult {
 	res.BalanceDue = res.EstimatedTax - res.TotalWithheld
 	res.CrossBrokerNote = crossBrokerNote(banks)
 	if in.Year != 2024 && in.Year != 2025 {
-		res.LayoutNote = fmt.Sprintf("Line numbers follow the 2024 and 2025 forms. The %d form may number some lines differently, so match each figure by its description.", in.Year)
+		res.LayoutNote = fmt.Sprintf("Line numbers reflect 2024/2025 forms; verify descriptions against the %d form.", in.Year)
 	}
 	return res
 }
@@ -803,10 +803,10 @@ func crossBrokerNote(banks []*bankIncome) string {
 		}
 	}
 	if len(lossBanks) > 0 && len(gainBanks) > 0 {
-		return fmt.Sprintf("Losses at %s can only offset gains at %s through your tax return. Ask %s for a Verlustbescheinigung (loss certificate) by 15 December (§ 43a Abs. 3 S. 4 EStG) and file Anlage KAP; otherwise the bank carries the loss forward.",
+		return fmt.Sprintf("Offsetting losses at %s against gains at %s requires a Verlustbescheinigung from %s by 15 December (§ 43a Abs. 3 S. 4 EStG) and filing Anlage KAP; otherwise losses carry forward internally.",
 			joinNames(lossBanks), joinNames(gainBanks), joinNames(lossBanks))
 	}
-	return fmt.Sprintf("You have capital income at %d banks. Each bank only offsets losses and applies your Freistellungsauftrag within itself, so filing Anlage KAP lets the tax office apply the Sparer-Pauschbetrag (saver's allowance) and losses across all of them. Losses at a German bank need a Verlustbescheinigung requested by 15 December.", len(banks))
+	return fmt.Sprintf("Capital income across %d banks. File Anlage KAP to pool your Sparer-Pauschbetrag and offset losses across banks (German bank losses require a Verlustbescheinigung by 15 December).", len(banks))
 }
 
 func joinNames(names []string) string {

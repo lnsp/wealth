@@ -103,7 +103,7 @@ func (p *DeltaParser) Parse(records [][]string, accountID uuid.UUID) ([]Transact
 		// silently dropping so the user can re-enter manually if needed.
 		if baseType == "FIAT" {
 			p.warnings = append(p.warnings,
-				fmt.Sprintf("row %d: skipped FIAT %s — record cash moves on the linked checking account", rowNum, baseSymbol))
+				fmt.Sprintf("row %d: skipped FIAT %s (track cash on checking account)", rowNum, baseSymbol))
 			continue
 		}
 

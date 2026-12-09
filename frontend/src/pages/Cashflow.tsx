@@ -197,7 +197,7 @@ export default function Cashflow() {
         <PageHeader title="Cashflow" />
         <EmptyState
           title="No cashflow data yet"
-          message="Import current-account or savings transactions. About three months of activity are needed for a useful 12-month summary."
+          message="Import checking or savings transactions to track cashflow."
           action={{ label: 'Import transactions', href: '/transactions' }}
         />
       </div>
@@ -243,11 +243,9 @@ export default function Cashflow() {
       </MetricGrid>
       <p className="mt-3 text-[13px] text-ink-muted max-w-2xl">
         {canApply
-          ? `Medians over the ${med.months} complete ${med.months === 1 ? 'month' : 'months'} with imported income in the past ${med.window_months}`
-          : `No complete month in the past ${med.window_months} has imported income yet, so there is no typical month`}
-        {running ? `; ${fmtMonth(monthDate(running.month))} is still running and is left out` : ''}. Typical net is
-        the median month’s net. The savings rate is total net as a share of total income over those months.
-        Transfers between your own accounts and into investments count as neither income nor spending.
+          ? `Medians over ${med.months} complete ${med.months === 1 ? 'month' : 'months'} with income in the past ${med.window_months}`
+          : `No complete month with income in the past ${med.window_months}`}
+        {running ? ` (${fmtMonth(monthDate(running.month))} excluded while in progress)` : ''}. Excludes own-account and investment transfers.
       </p>
       {unclassifiedTotal > 0.5 && (
         <p className="mt-2 text-[13px] text-ink-body max-w-2xl">
@@ -263,7 +261,7 @@ export default function Cashflow() {
       )}
 
       <SectionBoundary>
-        <Section title="Monthly Cashflow" subtitle="Select a month to open its spending. Amounts in EUR.">
+        <Section title="Monthly Cashflow" subtitle="Amounts in EUR.">
           <div className="relative rounded-apple border border-divider overflow-hidden">
             <div className={`${GRID} bg-inset border-b border-divider py-2 pl-1.5 pr-2.5 text-right`} aria-hidden="true">
               <span className="label-caps text-left pl-[18px]">Month</span>
@@ -355,10 +353,10 @@ export default function Cashflow() {
                           <h3 className="label-caps">Not counted as income or spending</h3>
                           <RankedBars items={breakdown.notCounted.items} />
                           <p className="text-[13px] text-ink-muted max-w-2xl">
-                            Money moved between your own accounts or into and out of investments, and loan principal.
+                            Own-account transfers, investment flows, and loan principal.
                             {m.unclassified > 0.5 && (
-                              <> Incoming payments that matched no category stay here until you{' '}
-                                <Link to="/transactions" className="font-medium text-forest underline underline-offset-2">categorise them</Link>.
+                              <> Uncategorised inflows stay here until{' '}
+                                <Link to="/transactions" className="font-medium text-forest underline underline-offset-2">categorised</Link>.
                               </>
                             )}
                           </p>
@@ -376,26 +374,24 @@ export default function Cashflow() {
       <SectionBoundary>
         <Section
           title="Calibrate Planning"
-          subtitle="Use these figures as the starting inputs on the Planning page instead of typed estimates."
+          subtitle="Apply measured figures to Planning."
         >
           <div className="rounded-apple border border-divider px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex flex-col gap-3">
               <ul className="text-[14px] text-ink-body space-y-1">
                 <li>
                   Monthly invest budget: <span className="text-ink" data-privacy="blur">{fmtEUR(plan.investBudget)}</span>{' '}
-                  {surplus < 0 ? '(typical net is negative, so nothing is left to invest)' : '(typical net)'}
+                  {surplus < 0 ? '(negative typical net)' : '(typical net)'}
                 </li>
                 <li>
                   FIRE expenses:{' '}
                   {plan.fireExpenses === null
                     ? 'cleared (no spending recorded)'
-                    : <><span className="text-ink" data-privacy="blur">{fmtEUR(plan.fireExpenses)}</span> per year (typical spend × 12)</>}
+                    : <><span className="text-ink" data-privacy="blur">{fmtEUR(plan.fireExpenses)}</span>/yr (typical spend × 12)</>}
                 </li>
               </ul>
               <p className="text-[13px] text-ink-muted max-w-xl">
-                Annual take-home pay: <span className="text-ink-body" data-privacy="blur">{fmtEUR(med.annual_take_home)}</span>{' '}
-                (salary per month with income × 12). It is after tax and social contributions, so it does not
-                replace the gross income you enter on Planning.
+                Annual take-home pay: <span className="text-ink-body" data-privacy="blur">{fmtEUR(med.annual_take_home)}</span> (net; not copied to gross income).
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -435,28 +431,27 @@ function UntrackedCurrentAccountView({ data }: { data: CashflowData }) {
     <div>
       <PageHeader title="Cashflow" />
       <div className="mt-2 md:mt-6 rounded-apple border border-divider bg-inset px-4 py-3 text-[14px] text-ink-body max-w-3xl">
-        {scopeText}. Your salary and everyday spending go through a current account that isn’t imported, so income,
-        spending and the savings rate can’t be measured here.{' '}
-        <Link to="/transactions" className="font-medium text-forest underline underline-offset-2">Import that account’s transactions</Link>{' '}
-        to fill this page. Until then it shows the money moving into and out of the accounts you do track.
+        {scopeText}.{' '}
+        <Link to="/transactions" className="font-medium text-forest underline underline-offset-2">Import your checking account</Link>{' '}
+        to measure income, spending, and savings rate; showing net flows into tracked accounts meanwhile.
       </div>
 
       {tr && (
         <MetricGrid className="mt-4">
           <MetricCard label="Added per month" value={fmtEUR(Math.round(tr.monthly), { sign: true })}
             tone={tr.monthly > 0 ? 'positive' : tr.monthly < 0 ? 'negative' : 'neutral'}
-            sublabel={`Net, over the last ${fmtNum(tr.months_covered)} months · Planning’s default contribution`} />
+            sublabel={`Net, last ${fmtNum(tr.months_covered)} months · Planning default`} />
           <MetricCard label="Money in" value={fmtEUR(Math.round(tr.deposits + tr.in_kind))}
-            sublabel={tr.in_kind > 0 ? `Last 12 months, incl. ${fmtEUR(Math.round(tr.in_kind))} in share vests` : 'Last 12 months'} />
+            sublabel={tr.in_kind > 0 ? `Last 12 months, incl. ${fmtEUR(Math.round(tr.in_kind))} share vests` : 'Last 12 months'} />
           <MetricCard label="Money out" value={fmtEUR(Math.round(tr.withdrawals))}
-            sublabel="Last 12 months, to accounts that aren’t imported" />
+            sublabel="Last 12 months, to external accounts" />
           <MetricCard label="Into assets" value={fmtEUR(Math.round(tr.asset_payments))}
-            sublabel="Payments linked to a car or property; left out of the monthly rate" />
+            sublabel="Linked asset payments (excluded from rate)" />
         </MetricGrid>
       )}
 
       <SectionBoundary>
-        <Section title="Money In and Out" subtitle="Per month, across every tracked account. Moves between your own accounts and trades inside them are left out. Amounts in EUR.">
+        <Section title="Money In and Out" subtitle="Monthly external flows across tracked accounts, in EUR.">
           <div className="relative rounded-apple border border-divider overflow-hidden">
             <div className={`${GRID} bg-inset border-b border-divider py-2 pl-3 pr-2.5 text-right`} aria-hidden="true">
               <span className="label-caps text-left">Month</span>
@@ -495,18 +490,15 @@ function UntrackedCurrentAccountView({ data }: { data: CashflowData }) {
             })}
           </div>
           <p className="mt-3 text-[13px] text-ink-muted max-w-2xl">
-            In is cash deposited from accounts that aren’t imported (for example savings plans paid from your salary account)
-            plus shares received, such as RSU vests at their value. Out is cash sent back to those accounts. Savings interest and
-            dividends are returns, not money added, so they aren’t in this table.
+            In: external deposits and share vests. Out: external withdrawals. Excludes internal transfers, trades, interest, and dividends.
           </p>
         </Section>
       </SectionBoundary>
 
       <SectionBoundary>
-        <Section title="Calibrate Planning" subtitle="Use measured figures as the starting inputs on the Planning page.">
+        <Section title="Calibrate Planning">
           <p className="text-[14px] text-ink-body max-w-2xl">
-            Needs your current account. Without it the only income here is savings interest, which would set your invest
-            budget to a few euros. Planning already uses the net money added above as its default monthly contribution.
+            Requires an imported checking account. Planning currently uses the monthly net flow above as its default contribution.
           </p>
         </Section>
       </SectionBoundary>

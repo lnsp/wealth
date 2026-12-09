@@ -146,13 +146,13 @@ function IncomeTabLoaded({ income }: { income: IncomeData }) {
   if (!income.has_income) {
     return (
       <>
-        <Section id="income" title="Expected income" subtitle="What you expect to earn, after income tax and social security, and how much of it you save.">
+        <Section id="income" title="Expected income" subtitle="Projected gross, net, and savings after German tax and social security.">
           {adding
             ? <IncomeStreamEditor stream={adding} onSave={saveStream} onCancel={() => setAdding(null)} />
             : (
               <EmptyState
                 title="Describe your pay"
-                message="Add your base salary, bonus and RSU refreshes. wealth works out your net income after tax and social security, and every Planning calculator then uses it instead of the last 12 months."
+                message="Add salary, bonus, and RSU refreshes to model net income and savings across Planning."
               >
                 <div className="mt-2">{addMenu}</div>
               </EmptyState>
@@ -236,7 +236,7 @@ function IncomeTabLoaded({ income }: { income: IncomeData }) {
       <Section
         id="income"
         title="Expected income"
-        subtitle="What you expect to earn, after income tax and social security, and how much of it you save."
+        subtitle="Projected gross, net, and savings after German tax and social security."
         actions={
           <SelectField label="Year" value={String(year)} onChange={e => setYear(Number(e.target.value))}>
             {income.years.map(y => <option key={y.year} value={y.year}>{y.year}{y.months < 12 ? ` (from ${fmtMonthShort(income.months[0].month)})` : ''}</option>)}
@@ -244,13 +244,13 @@ function IncomeTabLoaded({ income }: { income: IncomeData }) {
         }
       >
         <MetricGrid>
-          <MetricCard label={`Gross income ${year}`} value={fmtEUR(p?.gross ?? 0)} sublabel={Y && Y.months < 12 ? 'Months still ahead this year' : 'Base, bonus and RSU vests'} />
-          <MetricCard label={`Net income ${year}`} value={fmtEUR(Y?.net ?? 0)} sublabel={`You keep ${pct((p?.net ?? 0) / (gross || 1))} of gross`} />
-          <MetricCard label="Planned savings" value={fmtEUR(Y ? yearSavings / Y.months : 0)} tone="positive" sublabel={<>A month on average; <span data-privacy="blur">{fmtEUR(yearSavings)}</span> in {year}, in the months it arrives</>} />
+          <MetricCard label={`Gross income ${year}`} value={fmtEUR(p?.gross ?? 0)} sublabel={Y && Y.months < 12 ? 'Remaining months' : 'Base, bonus and RSUs'} />
+          <MetricCard label={`Net income ${year}`} value={fmtEUR(Y?.net ?? 0)} sublabel={`${pct((p?.net ?? 0) / (gross || 1))} of gross`} />
+          <MetricCard label="Planned savings" value={fmtEUR(Y ? yearSavings / Y.months : 0)} tone="positive" sublabel={<>Monthly avg. (<span data-privacy="blur">{fmtEUR(yearSavings)}</span> in {year})</>} />
           <MetricCard
             label="Net flow into tracked accounts"
             value={fmtEUR(projData?.default_contribution ?? 0)}
-            sublabel="A month over the last 12 months: deposits and vests minus withdrawals, sale wires included. Cash on your Girokonto isn’t in it, so this isn’t the same as planned savings."
+            sublabel="12m avg. into tracked accounts (excl. Girokonto)"
           />
         </MetricGrid>
 
@@ -260,12 +260,12 @@ function IncomeTabLoaded({ income }: { income: IncomeData }) {
         </div>
         <EChartWrapper option={yearlyOption} height="300px" />
         <p className="mt-1 text-[13px] text-ink-muted">
-          {chartMode === 'net' && (costs ? 'The part above the dashed line is what you save. ' : 'The dashed line is what you don’t save. ')}
-          Ten years shown; the schedule runs to your retirement age, and salary, bonus and unvested RSUs stop at your FIRE date.
+          {chartMode === 'net' && (costs ? 'Above dashed line = saved. ' : 'Dashed line = not saved. ')}
+          First 10 years shown; streams stop at FIRE.
         </p>
       </Section>
 
-      <Section id="income-streams" title="Income streams" subtitle="Grants you hold come from your Morgan Stanley import. A modelled refresh steps aside in any year where a real grant shows up in an import, so no grant counts twice.">
+      <Section id="income-streams" title="Income streams" subtitle="Imported RSU grants automatically replace modelled refreshes in the same year.">
         <ScrollTable label="Income streams">
           <table className="apple-table min-w-[620px]">
             <caption className="sr-only">Income streams with gross and net amounts for {year}</caption>
@@ -338,18 +338,18 @@ function IncomeTabLoaded({ income }: { income: IncomeData }) {
 
         <div className="mt-4 flex flex-col gap-2">
           {addMenu}
-          <p className="text-[13px] text-ink-muted">All taxed as wages. Use a salary step change for unpaid leave; rent and other income after FIRE stay under Other income in the FIRE Calculator.</p>
+          <p className="text-[13px] text-ink-muted">Taxed as wages. Use salary step changes for unpaid leave; post-FIRE income belongs under Other income in the FIRE Calculator.</p>
         </div>
       </Section>
 
-      <Section id="income-savings" title="Savings" subtitle="Your Girokonto isn’t imported, so wealth can’t see your spending. Set what you spend, or the share of your pay you save.">
+      <Section id="income-savings" title="Savings" subtitle="Set monthly running costs or a savings rate.">
         <Toggle label="How savings are set" value={profile.savings_mode} onChange={v => updateProfile({ savings_mode: v })} options={[{ id: 'costs', label: 'Running costs' }, { id: 'rate', label: 'Savings rate' }]} />
         <div className="mt-4 grid grid-cols-1 gap-x-3 gap-y-4 md:grid-cols-3">
           {costs ? (
             <NumberField label="Running costs" unit="€ / month" value={profile.running_costs_monthly} onValueChange={v => updateProfile({ running_costs_monthly: Math.max(0, v) })}
-              hint={`In today’s money; rises with inflation (${pct(profile.inflation)}).`} />
+              hint={`Today’s €, grows with inflation (${pct(profile.inflation)}).`} />
           ) : (<>
-            <NumberField label="Savings rate" unit="%" value={Math.round(profile.savings_rate * 1000) / 10} onValueChange={v => updateProfile({ savings_rate: Math.min(100, Math.max(0, v)) / 100 })} hint="Of salary and bonus after tax." />
+            <NumberField label="Savings rate" unit="%" value={Math.round(profile.savings_rate * 1000) / 10} onValueChange={v => updateProfile({ savings_rate: Math.min(100, Math.max(0, v)) / 100 })} hint="Share of net salary and bonus." />
             <label className="flex min-h-[44px] items-center gap-2.5 self-end text-[15px]">
               <input type="checkbox" className="h-5 w-5 accent-forest" checked={profile.rsu_count_full} onChange={e => updateProfile({ rsu_count_full: e.target.checked })} />
               Vested RSUs count as savings in full
@@ -358,19 +358,18 @@ function IncomeTabLoaded({ income }: { income: IncomeData }) {
         </div>
         <div className="mt-3 max-w-3xl text-[13px] text-ink-body">
           {costs
-            ? <>Everything that leaves your Girokonto: rent, insurance, groceries, holidays. Health and care insurance aren’t in it, because payroll pays them now; the FIRE Calculator adds them after FIRE and starts from <span data-privacy="blur">{fmtEUR(income.summary.fire_expenses_today)}</span> a year in today’s money.</>
-            : <>With RSUs you save {pct(Y && Y.net > 0 ? yearSavings / Y.net : 0)} of your net income in {year}. The FIRE Calculator starts from what you don’t save of salary and bonus: about <span data-privacy="blur">{fmtEUR(income.summary.fire_expenses_today)}</span> a year.</>}
+            ? <>Excludes payroll health/care insurance (added automatically after FIRE). FIRE starts from <span data-privacy="blur">{fmtEUR(income.summary.fire_expenses_today)}</span>/yr in today’s €.</>
+            : <>Saves {pct(Y && Y.net > 0 ? yearSavings / Y.net : 0)} of net income in {year} incl. RSUs; FIRE expenses start at ~<span data-privacy="blur">{fmtEUR(income.summary.fire_expenses_today)}</span>/yr.</>}
         </div>
         {costs && profile.running_costs_monthly === 0 && (
-          <p className="mt-3 border-l-[3px] border-amber bg-inset px-3 py-2 text-[14px] text-ink-body">Enter your running costs: until then all of your net income counts as savings.</p>
+          <p className="mt-3 border-l-[3px] border-amber bg-inset px-3 py-2 text-[14px] text-ink-body">Enter running costs (otherwise 100 % of net income counts as savings).</p>
         )}
         {profileError && <p role="alert" className="mt-3 text-[14px] text-claret">Couldn’t save: {profileError}</p>}
 
         <SubHeading className="mt-6">Savings, next 12 months</SubHeading>
         <EChartWrapper option={monthlyOption} height="280px" />
         <p className="mt-1 text-[13px] text-ink-muted">
-          You save <span data-privacy="blur">{fmtEUR(nextSavings)}</span> over the next 12 months, <span data-privacy="blur">{fmtEUR(leanest)}</span> in the leanest month
-          {richest && <> and <span data-privacy="blur">{fmtEUR(richest.savings)}</span> in {fmtMonthShort(richest.month)}</>}. Projection and FIRE take each month as it comes.
+          Next 12m total: <span data-privacy="blur">{fmtEUR(nextSavings)}</span> (min <span data-privacy="blur">{fmtEUR(leanest)}</span>{richest && <>, max <span data-privacy="blur">{fmtEUR(richest.savings)}</span> in {fmtMonthShort(richest.month)}</>}).
         </p>
       </Section>
 
@@ -431,10 +430,10 @@ function IncomeTabLoaded({ income }: { income: IncomeData }) {
                 </MetricGrid>
                 <ul className="list-disc pl-5 text-[13px] text-ink-body flex flex-col gap-1">
                   <li>{lawLine}</li>
-                  <li>This is your yearly tax bill (the assessment), not the monthly withholding; the difference comes back as a refund or a back-payment.</li>
-                  <li>Base salary is taxed first. Bonus and RSUs share the rest of the tax in proportion, so the order of the streams doesn’t matter.</li>
-                  <li>Social security on the bonus and vests is counted against the yearly ceiling. Payroll spreads it by month, which only matters when base salary is below a ceiling.</li>
-                  {Y.months < 12 && <li>This year is taxed as if its remaining months ran all year.</li>}
+                  <li>Annual tax assessment (may differ from monthly payroll withholding).</li>
+                  <li>Base salary taxed first; bonus and RSUs split remaining tax proportionally.</li>
+                  <li>Social security on variable pay uses annual contribution ceilings.</li>
+                  {Y.months < 12 && <li>Current year is annualised from remaining months.</li>}
                 </ul>
               </div>
             )}

@@ -1631,17 +1631,17 @@ func feeDragFV(value, terPct, growthPct float64, years int) float64 {
 func costGrade(ter float64) (grade, detail string) {
 	switch {
 	case ter > 0.60:
-		return "D", "High — significantly above average, review fund selection"
+		return "D", "High ongoing costs"
 	case ter > 0.40:
-		return "C", "Above average — consider lower-cost alternatives"
+		return "C", "Above average costs"
 	case ter > 0.30:
-		return "B", "Average — close to typical German ETF investor"
+		return "B", "Average costs"
 	case ter > 0.20:
-		return "B+", "Good — below average costs"
+		return "B+", "Below average costs"
 	case ter > 0.10:
-		return "A", "Very good — significantly below average"
+		return "A", "Low ongoing costs"
 	default:
-		return "A+", "Excellent — well below average German ETF investor costs"
+		return "A+", "Very low ongoing costs"
 	}
 }
 
@@ -3977,7 +3977,7 @@ func (h *AnalysisHandler) HandleSpending(w http.ResponseWriter, r *http.Request)
 
 // taxCalendarFSATitle is a plain string constant (not a format string), so the percent
 // sign is written once. FSA = Freistellungsauftrag, the tax exemption order filed with a broker.
-const taxCalendarFSATitle = "Freistellungsauftrag (tax exemption order) use below 80 %"
+const taxCalendarFSATitle = "Freistellungsauftrag use below 80 %"
 
 // HandleTaxCalendar generates a 12-month German tax compliance calendar
 // with auto-computed amounts based on portfolio data.
@@ -4028,8 +4028,8 @@ func (h *AnalysisHandler) HandleTaxCalendar(w http.ResponseWriter, r *http.Reque
 		vpDate := firstWorkingDayOfYear(year)
 		events = append(events, calendarEvent{
 			Month: int(vpDate.Month()), Date: vpDate.Format("2006-01-02"),
-			Title:       "Vorabpauschale (advance flat-rate fund tax) due",
-			Description: fmt.Sprintf("Tax on the %d Vorabpauschale of %s € (deemed income on funds worth %s € at year end). German brokers debit it from the settlement account, so keep enough cash there; it may be lower if your Freistellungsauftrag covers it.", year-1, fmtEUR(vpTotal), fmtEUR(fundValue)),
+			Title:       "Vorabpauschale due",
+			Description: fmt.Sprintf("Estimated tax on %d Vorabpauschale of %s € (year-end fund value %s €). Debited by German brokers from the settlement account unless covered by your Freistellungsauftrag.", year-1, fmtEUR(vpTotal), fmtEUR(fundValue)),
 			Amount:      math.Round(vpTax*100) / 100,
 			Category:    "vorabpauschale", Urgency: "deadline",
 			ActionURL: "/analysis",
@@ -4039,8 +4039,8 @@ func (h *AnalysisHandler) HandleTaxCalendar(w http.ResponseWriter, r *http.Reque
 	// --- 2. Freistellungsauftrag Review (Jan) ---
 	events = append(events, calendarEvent{
 		Month: 1, Date: fmt.Sprintf("%d-01-15", year),
-		Title:       "Review your Freistellungsauftrag (tax exemption order)",
-		Description: fmt.Sprintf("Check that the %s Sparer-Pauschbetrag (saver's allowance) is split sensibly across your German banks. Foreign brokers such as Morgan Stanley cannot take one; their income gets the allowance through Anlage KAP.", allowanceLabel),
+		Title:       "Review Freistellungsauftrag",
+		Description: fmt.Sprintf("Verify how your %s Sparer-Pauschbetrag is allocated across German banks. Foreign brokers cannot apply one; claim via Anlage KAP.", allowanceLabel),
 		Amount:      allowance,
 		Category:    "fsa", Urgency: "action",
 		ActionURL: "/analysis",
@@ -4050,8 +4050,8 @@ func (h *AnalysisHandler) HandleTaxCalendar(w http.ResponseWriter, r *http.Reque
 	unadvised, advised := incomeTaxReturnDeadlines(year - 1)
 	events = append(events, calendarEvent{
 		Month: int(unadvised.Month()), Date: unadvised.Format("2006-01-02"),
-		Title:       fmt.Sprintf("Steuererklärung (income tax return) %d due", year-1),
-		Description: fmt.Sprintf("File your %d income tax return, including Anlage KAP for income without German withholding. With a Steuerberater (tax adviser) the deadline is %s.", year-1, advised.Format("02.01.2006")),
+		Title:       fmt.Sprintf("Steuererklärung %d due", year-1),
+		Description: fmt.Sprintf("Filing deadline for %d income tax return including Anlage KAP (with Steuerberater: %s).", year-1, advised.Format("02.01.2006")),
 		Category:    "steuererklaerung", Urgency: "deadline",
 		ActionURL: "/analysis",
 	})
@@ -4059,8 +4059,8 @@ func (h *AnalysisHandler) HandleTaxCalendar(w http.ResponseWriter, r *http.Reque
 	// --- 4. Verlustbescheinigung beantragen (Dec 15) ---
 	events = append(events, calendarEvent{
 		Month: 12, Date: fmt.Sprintf("%d-12-15", year),
-		Title:       "Request a Verlustbescheinigung (loss certificate)",
-		Description: "To offset losses at one German bank against gains at another, ask the loss-making bank for a loss certificate by 15 December (§ 43a Abs. 3 S. 4 EStG) and file Anlage KAP. Without it the bank carries the loss forward.",
+		Title:       "Request Verlustbescheinigung",
+		Description: "Request by 15 December (§ 43a Abs. 3 S. 4 EStG) to offset unused losses at a German bank against gains elsewhere via Anlage KAP; otherwise losses carry forward internally.",
 		Category:    "verlust", Urgency: "deadline",
 	})
 
@@ -4084,17 +4084,17 @@ func (h *AnalysisHandler) HandleTaxCalendar(w http.ResponseWriter, r *http.Reque
 	harvest := harvestAnalysis(filing, priced, d.excludedAccounts(), year, opts, now)
 
 	if harvest.GrossLoss > 500 {
-		desc := fmt.Sprintf("%d positions are at a loss: selling them in full (FIFO order) would realise %s € of losses.", harvest.Positions, fmtEUR(harvest.GrossLoss))
+		desc := fmt.Sprintf("%d positions at a loss (%s € FIFO).", harvest.Positions, fmtEUR(harvest.GrossLoss))
 		if harvest.Positions == 1 {
-			desc = fmt.Sprintf("One position is at a loss: selling it in full (FIFO order) would realise %s € of losses.", fmtEUR(harvest.GrossLoss))
+			desc = fmt.Sprintf("1 position at a loss (%s € FIFO).", fmtEUR(harvest.GrossLoss))
 		}
 		if harvest.Saving >= 1 {
-			desc += fmt.Sprintf(" Against this year's realised income that saves about %s € in tax.", fmtEUR(harvest.Saving))
+			desc += fmt.Sprintf(" Realising saves ~%s € this year.", fmtEUR(harvest.Saving))
 		} else {
-			desc += " It would save no tax this year: there are no gains in the same loss pot beyond your allowance and carried losses."
+			desc += " No tax saved this year (no matching gains above allowance)."
 		}
 		if harvest.CarryForward >= 1 {
-			desc += fmt.Sprintf(" %s € would carry forward to later years (share losses only against share gains).", fmtEUR(harvest.CarryForward))
+			desc += fmt.Sprintf(" %s € carries forward (share losses offset share gains only).", fmtEUR(harvest.CarryForward))
 		}
 		urgency := "action"
 		if harvest.Saving < 1 {
@@ -4121,7 +4121,7 @@ func (h *AnalysisHandler) HandleTaxCalendar(w http.ResponseWriter, r *http.Reque
 			events = append(events, calendarEvent{
 				Month: 7, Date: fmt.Sprintf("%d-07-01", year),
 				Title:       taxCalendarFSATitle,
-				Description: fmt.Sprintf("On course to use only %s € of the %s Sparer-Pauschbetrag (saver's allowance). About %s € would go unused; realising gains before year end would use it tax-free.", fmtEUR(projected), allowanceLabel, fmtEUR(unused)),
+				Description: fmt.Sprintf("Projected %s € of %s Sparer-Pauschbetrag used (~%s € unused). Realising gains before year-end uses the remainder tax-free.", fmtEUR(projected), allowanceLabel, fmtEUR(unused)),
 				Amount:      math.Round(unused * rate),
 				Category:    "fsa", Urgency: "action",
 				ActionURL: "/analysis",
@@ -4132,8 +4132,8 @@ func (h *AnalysisHandler) HandleTaxCalendar(w http.ResponseWriter, r *http.Reque
 	// --- 7. Schenkung Window (Year-round) ---
 	events = append(events, calendarEvent{
 		Month: 3, Date: fmt.Sprintf("%d-03-01", year),
-		Title:       "Review the Schenkungsfreibetrag (gift tax allowance)",
-		Description: "Every 10 years you can give tax-free: 400.000 € per child, 500.000 € to a spouse, 200.000 € per grandchild. Regular gifts make full use of it.",
+		Title:       "Schenkungsfreibetrag (10-year gift allowance)",
+		Description: "Tax-free per 10 years: 500.000 € spouse, 400.000 € per child, 200.000 € per grandchild.",
 		Category:    "schenkung", Urgency: "info",
 	})
 
@@ -4141,7 +4141,7 @@ func (h *AnalysisHandler) HandleTaxCalendar(w http.ResponseWriter, r *http.Reque
 	events = append(events, calendarEvent{
 		Month: 12, Date: fmt.Sprintf("%d-12-01", year),
 		Title:       "Year-end portfolio review",
-		Description: "Rebalance, adjust your Sparplan (savings plan) and prepare Anlage KAP (the capital income tax form) for the tax year.",
+		Description: "Rebalance holdings, review savings plans, and prepare Anlage KAP data.",
 		Category:    "steuererklaerung", Urgency: "action",
 		ActionURL: "/portfolio",
 	})
@@ -4277,16 +4277,16 @@ func volatilityContext(points, raw []analytics.DailyValuation) map[string]any {
 	switch {
 	case drawdownPct < -10:
 		reason = "deep_drawdown"
-		message = fmt.Sprintf("Returns are %.1f%% below their peak of %s. ", math.Abs(drawdownPct), peakDate)
+		message = fmt.Sprintf("Returns are %.1f%% below the %s peak.", math.Abs(drawdownPct), peakDate)
 		if len(episodes) > 0 {
-			message += fmt.Sprintf("The portfolio has recovered from %d drawdowns before, averaging %d days to recover.", len(episodes), avgRecovery)
+			message += fmt.Sprintf(" Prior %d drawdowns averaged %d days to recover.", len(episodes), avgRecovery)
 		}
 	case drawdownPct < -5:
 		reason = "drawdown"
-		message = fmt.Sprintf("Returns are %.1f%% below their peak. This is within normal market fluctuation.", math.Abs(drawdownPct))
+		message = fmt.Sprintf("Returns are %.1f%% below peak.", math.Abs(drawdownPct))
 	case vol30d > volElevatedPct:
 		reason = "volatility"
-		message = fmt.Sprintf("30-day volatility is elevated at %.0f%% (annualized). Markets are choppy but returns are near their peak.", vol30d)
+		message = fmt.Sprintf("30-day annualised volatility is %.0f%%.", vol30d)
 	}
 	elevated := reason != ""
 
@@ -4783,7 +4783,7 @@ func (h *AnalysisHandler) HandleDataQuality(w http.ResponseWriter, r *http.Reque
 					issues = append(issues, issue{
 						Type: "concentration_drift", Severity: "warning",
 						Title:  fmt.Sprintf("Concentration drift: %s at %.0f%%", nameByISIN[isin], pct),
-						Detail: fmt.Sprintf("Cost-basis weight was %.0f%%, now %.0f%% from appreciation. Consider rebalancing.", costPct, pct),
+						Detail: fmt.Sprintf("Weight rose from %.0f%% at cost due to appreciation.", costPct),
 						ISIN:   isin,
 					})
 				}
@@ -4932,14 +4932,14 @@ func (h *AnalysisHandler) HandleCrisisStressTest(w http.ResponseWriter, r *http.
 	// US dollars, and the index's recovery time after the trough. In euros the
 	// declines differed; the page says so.
 	scenarios := []crisisScenario{
-		{Name: "2008 Global Financial Crisis", Period: "Oct 2007 – Mar 2009", StartDate: "2007-10-01", EndDate: "2009-03-09", IndexReturn: -54.0, RecoveryMo: 50, WorstMonth: -18.9, Description: "Lehman collapse, global bank bailouts, housing market crash"},
-		{Name: "Dot-Com Crash", Period: "Mar 2000 – Oct 2002", StartDate: "2000-03-01", EndDate: "2002-10-09", IndexReturn: -47.0, RecoveryMo: 72, WorstMonth: -11.0, Description: "Tech bubble burst, 9/11 aftermath, Enron/WorldCom scandals"},
-		{Name: "COVID-19 Crash", Period: "Feb – Mar 2020", StartDate: "2020-02-19", EndDate: "2020-03-23", IndexReturn: -34.0, RecoveryMo: 5, WorstMonth: -13.5, Description: "Global pandemic lockdowns, fastest bear market in history"},
-		{Name: "2022 Rate Shock", Period: "Jan – Oct 2022", StartDate: "2022-01-03", EndDate: "2022-10-12", IndexReturn: -25.0, RecoveryMo: 14, WorstMonth: -9.3, Description: "Aggressive Fed rate hikes, inflation spike, Ukraine war"},
-		{Name: "Eurozone Crisis", Period: "May – Sep 2011", StartDate: "2011-05-01", EndDate: "2011-09-22", IndexReturn: -22.0, RecoveryMo: 7, WorstMonth: -7.5, Description: "Greek debt crisis, ECB intervention, sovereign debt fears"},
-		{Name: "1970s Stagflation", Period: "Jan 1973 – Oct 1974", StartDate: "1973-01-01", EndDate: "1974-10-03", IndexReturn: -45.0, RecoveryMo: 87, WorstMonth: -11.0, Description: "Oil embargo, high inflation, deep recession"},
-		{Name: "Black Monday", Period: "Oct 1987", StartDate: "1987-10-14", EndDate: "1987-10-19", IndexReturn: -22.6, RecoveryMo: 20, WorstMonth: -22.6, Description: "Single-day market crash, program trading cascade"},
-		{Name: "China Devaluation", Period: "Jun – Aug 2015", StartDate: "2015-06-12", EndDate: "2015-08-25", IndexReturn: -12.0, RecoveryMo: 4, WorstMonth: -6.3, Description: "Chinese yuan devaluation, emerging market selloff"},
+		{Name: "2008 Global Financial Crisis", Period: "Oct 2007 – Mar 2009", StartDate: "2007-10-01", EndDate: "2009-03-09", IndexReturn: -54.0, RecoveryMo: 50, WorstMonth: -18.9, Description: "Lehman collapse and global banking crisis"},
+		{Name: "Dot-Com Crash", Period: "Mar 2000 – Oct 2002", StartDate: "2000-03-01", EndDate: "2002-10-09", IndexReturn: -47.0, RecoveryMo: 72, WorstMonth: -11.0, Description: "Tech valuation unwind and 2001–2002 recession"},
+		{Name: "COVID-19 Crash", Period: "Feb – Mar 2020", StartDate: "2020-02-19", EndDate: "2020-03-23", IndexReturn: -34.0, RecoveryMo: 5, WorstMonth: -13.5, Description: "Pandemic lockdowns and liquidity shock"},
+		{Name: "2022 Rate Shock", Period: "Jan – Oct 2022", StartDate: "2022-01-03", EndDate: "2022-10-12", IndexReturn: -25.0, RecoveryMo: 14, WorstMonth: -9.3, Description: "Rapid central-bank tightening and inflation surge"},
+		{Name: "Eurozone Crisis", Period: "May – Sep 2011", StartDate: "2011-05-01", EndDate: "2011-09-22", IndexReturn: -22.0, RecoveryMo: 7, WorstMonth: -7.5, Description: "European sovereign debt crisis"},
+		{Name: "1970s Stagflation", Period: "Jan 1973 – Oct 1974", StartDate: "1973-01-01", EndDate: "1974-10-03", IndexReturn: -45.0, RecoveryMo: 87, WorstMonth: -11.0, Description: "1973 oil embargo, high inflation, and recession"},
+		{Name: "Black Monday", Period: "Oct 1987", StartDate: "1987-10-14", EndDate: "1987-10-19", IndexReturn: -22.6, RecoveryMo: 20, WorstMonth: -22.6, Description: "October 1987 equity selloff"},
+		{Name: "China Devaluation", Period: "Jun – Aug 2015", StartDate: "2015-06-12", EndDate: "2015-08-25", IndexReturn: -12.0, RecoveryMo: 4, WorstMonth: -6.3, Description: "Yuan devaluation and emerging-market selloff"},
 	}
 
 	// Compute portfolio-specific impact using current holdings

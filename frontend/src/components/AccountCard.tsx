@@ -103,7 +103,7 @@ export default function AccountCard({ account, sparklineData, sparklineLabel, in
           {balance < 0 && !isBrokerage && (
             <p className="text-[12px] text-ink-body mt-1">
               <Chip tone="warning" className="mr-1.5">Check</Chip>
-              Negative balance — the import may be missing earlier transactions.
+              Negative balance; earlier transactions may be missing.
             </p>
           )}
         </div>
@@ -141,7 +141,7 @@ export default function AccountCard({ account, sparklineData, sparklineLabel, in
           return (
             <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-muted">
               <Chip>{p.scheme}</Chip>
-              <span>Cash is protected by {p.scheme} (US), not by EU deposit insurance</span>
+              <span>US broker cash coverage</span>
             </p>
           );
         }
@@ -151,7 +151,7 @@ export default function AccountCard({ account, sparklineData, sparklineLabel, in
               {p.status === 'over' ? 'Over limit' : p.status === 'near' ? 'Near limit' : 'Covered'}
             </Chip>
             <span>
-              Deposit insurance ({p.scheme}): <span data-privacy="blur">{fmtEUR(institutionCashTotal)}</span> of {fmtEUR(p.limit)} at this institution
+              {p.scheme}: <span data-privacy="blur">{fmtEUR(institutionCashTotal)}</span> / {fmtEUR(p.limit)}
             </span>
           </p>
         );

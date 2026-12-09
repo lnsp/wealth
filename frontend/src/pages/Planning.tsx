@@ -78,19 +78,19 @@ function ProfileSection() {
   const computed = income?.has_income ?? false;
 
   return (
-    <Section id="profile" title="Your Profile" subtitle="Used by every calculator on all four tabs." first>
+    <Section id="profile" title="Your Profile" subtitle="Shared across all calculators." first>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-4">
         <NumberField label="Age" unit="years" integer min={0} value={pensionCurrentAge} onValueChange={v => setPensionCurrentAge(Math.max(0, v))} />
         <NumberField label="Retirement age" unit="years" integer min={0} value={pensionAge} onValueChange={v => setPensionAge(Math.max(0, v))} />
-        <NumberField label="Children" integer min={0} value={toNum(crChildren)} onValueChange={v => setCrChildren(String(Math.max(0, v)))} hint="Counts towards Riester allowances and the care insurance rate." />
+        <NumberField label="Children" integer min={0} value={toNum(crChildren)} onValueChange={v => setCrChildren(String(Math.max(0, v)))} hint="Affects Riester allowances and care insurance." />
         {computed ? (<>
-          <ComputedValue label="Gross income, next 12 months" value={fmtEUR(toNum(crGrossIncome))} hint="From the Income tab" />
-          <ComputedValue label="Marginal tax rate" value={fmtPct(toNum(crMarginalRate))} hint="Income tax and surcharges on the next euro" />
-          <ComputedValue label="Cash savings, normal month" value={fmtEUR(toNum(crBudget))} hint="Without bonus and vests" />
+          <ComputedValue label="Gross income, next 12 months" value={fmtEUR(toNum(crGrossIncome))} hint="From Income tab" />
+          <ComputedValue label="Marginal tax rate" value={fmtPct(toNum(crMarginalRate))} hint="Tax and surcharges on next €" />
+          <ComputedValue label="Cash savings, normal month" value={fmtEUR(toNum(crBudget))} hint="Excl. bonus and vests" />
         </>) : (<>
           <NumberField label="Marginal tax rate" unit="%" value={toNum(crMarginalRate)} onValueChange={v => setCrMarginalRate(String(v))} />
-          <NumberField label="Gross income" unit="€ / year" value={toNum(crGrossIncome)} onValueChange={v => setCrGrossIncome(String(v))} hint="Or describe your pay on the Income tab." />
-          <NumberField label="Monthly budget" unit="€ / month" value={toNum(crBudget)} onValueChange={v => setCrBudget(String(v))} hint="What you can invest each month." />
+          <NumberField label="Gross income" unit="€ / year" value={toNum(crGrossIncome)} onValueChange={v => setCrGrossIncome(String(v))} hint="Or set on Income tab." />
+          <NumberField label="Monthly budget" unit="€ / month" value={toNum(crBudget)} onValueChange={v => setCrBudget(String(v))} hint="Investable surplus per month." />
         </>)}
       </div>
     </Section>

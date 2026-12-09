@@ -65,7 +65,7 @@ export default function AssetsOverview({ data, snapshotNetWorth, onOpenAsset, on
       <Section
         first
         title="What's yours"
-        subtitle="Each part counts with what you'd keep after paying off its loan, so the bar adds up to your net worth."
+        subtitle="Net equity by asset class."
       >
         {barTotal > 0 && (
           <div
@@ -127,11 +127,11 @@ export default function AssetsOverview({ data, snapshotNetWorth, onOpenAsset, on
         </div>
         {(composition.as_of || showGap) && (
           <p className="text-[12px] text-ink-muted mt-2.5">
-            {composition.as_of && <>Investments and cash are from the snapshot of {fmtDateLong(composition.as_of)}; property, vehicles and loans are valued as of today. </>}
+            {composition.as_of && <>Investments and cash as of {fmtDateLong(composition.as_of)}; property, vehicles and loans as of today. </>}
             {showGap && (
               <>
-                The total at the top of the page is that snapshot (<span data-privacy="blur">{fmtEUR(snapshotNetWorth)}</span>), so it differs by{' '}
-                <span data-privacy="blur">{fmtEUR(gap, { sign: true })}</span> until the next snapshot.
+                Differs from the headline snapshot (<span data-privacy="blur">{fmtEUR(snapshotNetWorth)}</span>) by{' '}
+                <span data-privacy="blur">{fmtEUR(gap, { sign: true })}</span>.
               </>
             )}
           </p>
@@ -151,7 +151,7 @@ export default function AssetsOverview({ data, snapshotNetWorth, onOpenAsset, on
         {assets.length === 0 ? (
           <EmptyState
             title="No property or vehicles yet"
-            message="Add a car, an apartment, a house, land or another asset to count it in your net worth, together with the loan that finances it."
+            message="Track property, vehicles, and their loans as part of net worth."
             action={{ label: 'Add asset', onClick: onAdd }}
           />
         ) : (
@@ -236,26 +236,9 @@ export default function AssetsOverview({ data, snapshotNetWorth, onOpenAsset, on
         </Section>
       )}
 
-      <Section title="How it counts">
-        <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))' }}>
-          <div>
-            <h3 className="text-[14px] font-semibold text-ink">Net worth</h3>
-            <p className="text-[13px] text-ink-body mt-1">Modelled market value of every asset minus what you still owe on its loans.</p>
-          </div>
-          <div>
-            <h3 className="text-[14px] font-semibold text-ink">Returns &amp; projections</h3>
-            <p className="text-[13px] text-ink-body mt-1">Time-weighted return, projections and FIRE use investable wealth only — property, vehicles and their loans stay out.</p>
-          </div>
-          <div>
-            <h3 className="text-[14px] font-semibold text-ink">Cashflow</h3>
-            <p className="text-[13px] text-ink-body mt-1">Loan interest counts as housing cost. The principal part counts as saving: it lowers your debt.</p>
-          </div>
-          <div>
-            <h3 className="text-[14px] font-semibold text-ink">Attribution</h3>
-            <p className="text-[13px] text-ink-body mt-1">Value changes show as “Property and vehicles”; purchase costs and loan interest as their own bars.</p>
-          </div>
-        </div>
-      </Section>
+      <p className="text-[12px] text-ink-muted mt-8 pt-4 border-t border-divider">
+        Net worth includes property, vehicles, and loans at modelled value. Returns, projections, and FIRE use investable wealth only; loan interest counts as housing cost and principal as saving.
+      </p>
     </div>
   );
 }

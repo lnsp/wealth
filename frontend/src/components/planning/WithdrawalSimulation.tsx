@@ -43,7 +43,7 @@ export default function WithdrawalSimulation() {
 
   if (annualNeed <= 0 || currentAge >= retireAge) {
     return (
-      <Section id="withdrawal-simulation" title={title} subtitle="Thirty years of retirement, year by year, comparing three withdrawal orders.">
+      <Section id="withdrawal-simulation" title={title} subtitle="30-year drawdown across three withdrawal orders.">
         <EmptyState
           title="Nothing to simulate yet"
           message={annualNeed <= 0
@@ -139,7 +139,7 @@ export default function WithdrawalSimulation() {
     <Section
       id="withdrawal-simulation"
       title={title}
-      subtitle={`Thirty years of retirement from age ${retireAge}, year by year, comparing three withdrawal orders.`}
+      subtitle={`30-year drawdown from age ${retireAge} across three withdrawal orders.`}
     >
       <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3">
         <NumberField label="Return in retirement" unit="% p.a." value={returnPct} onValueChange={setReturnPct} />
@@ -161,9 +161,9 @@ export default function WithdrawalSimulation() {
 
       <p className="mt-3 text-[14px] text-ink-body">
         {savings >= 1
-          ? <>“{cheapest.label}” pays the least tax: <span className="font-medium text-sage" data-privacy="blur">{fmtEUR(savings)}</span> less than “{dearest.label}”.</>
+          ? <>“{cheapest.label}” saves <span className="font-medium text-sage" data-privacy="blur">{fmtEUR(savings)}</span> in tax vs. “{dearest.label}”.</>
           : 'All three orders pay about the same tax.'}
-        {' '}Every order gets the same allowances, including the lower personal rate on capital gains where it applies (Günstigerprüfung).
+        {' '}Includes Sparer-Pauschbetrag and Günstigerprüfung.
       </p>
 
       <SubHeading className="mt-6">“{cheapest.label}”, year by year</SubHeading>
@@ -229,20 +229,17 @@ export default function WithdrawalSimulation() {
       <Assumptions>
         <p>
           {sources.length > 0
-            ? <>Pension: your {sources.length} pension {sources.length === 1 ? 'source' : 'sources'} from Pension Gap, each from its own start age (the statutory pension not before 63, reduced 0,3 % a month before 67); pension points are worth {fmtEUR(RENTENWERT, { cents: true })} a month each. The taxable share follows the start year (statutory and Rürup) or age (private annuities); company and Riester pensions are taxed in full.</>
+            ? <>Pensions: {sources.length} Pension Gap {sources.length === 1 ? 'source' : 'sources'} (Rentenwert {fmtEUR(RENTENWERT, { cents: true })}/pt, statutory earliest 63).</>
             : explicitAnnualPension > 0
-              ? <>Pension: <span data-privacy="blur">{fmtEUR(explicitAnnualPension)}</span> a year after tax from age {retireAge} — the “Pension income in retirement” figure from the FIRE Calculator.</>
-              : <>Pension: none. No pension is entered under Pension Gap or in the FIRE Calculator, so the portfolio covers all spending.</>}
-          {' '}Pensions are in today’s money and rise {fmtPct(pensionAdjPct)} a year from today.
+              ? <>Pensions: <span data-privacy="blur">{fmtEUR(explicitAnnualPension)}</span>/yr net from age {retireAge} (FIRE Calculator).</>
+              : <>Pensions: none entered.</>}
+          {' '}Indexed at {fmtPct(pensionAdjPct)} p.a.
         </p>
         <p>
-          Starting balances: today’s brokerage, crypto and precious-metal accounts grow {fmtPct(brokerageGrowth * 100)} a year and cash {fmtPct(cashGrowth * 100)} a year until retirement (the rates set in Withdrawal Sources), with no further deposits; loans and accounts below zero are left out.
+          Balances grow at {fmtPct(brokerageGrowth * 100)} (brokerage/crypto/gold) and {fmtPct(cashGrowth * 100)} (cash) until retirement with no new deposits. Spending (<span data-privacy="blur">{fmtEUR(annualNeed)}</span>/yr today, <span data-privacy="blur">{fmtEUR(annualNeed * Math.pow(1 + inflationPct / 100, yearsToRetire))}</span> in year 1) inflates at {fmtPct(inflationPct)}; retirement returns {fmtPct(returnPct)} (cash 1 %).
         </p>
         <p>
-          Spending of <span data-privacy="blur">{fmtEUR(annualNeed)}</span> a year in today’s money rises {fmtPct(inflationPct)} a year from today, so the first retirement year needs <span data-privacy="blur">{fmtEUR(annualNeed * Math.pow(1 + inflationPct / 100, yearsToRetire))}</span>. In retirement, investments return {fmtPct(returnPct)} a year and cash earns 1 %.
-        </p>
-        <p>
-          Tax: pensions with the 2026 income-tax tariff on their combined taxable part (basic allowance {fmtEUR(GRUNDFREIBETRAG_2026)}, assumed to rise with prices), after health and care insurance of retirees. Brokerage sales are taxed only on their gain, at {fmtPct(base.capRate * 100, { digits: 3 })} after the {fmtPct(tfs * 100, { digits: 0 })} partial exemption and the {fmtEUR(base.allowance)} saver’s allowance, or at your personal rate if lower; today’s balance counts as the amount paid in. Crypto and gold held over a year are tax-free.
+          Tax: 2026 tariff (Grundfreibetrag {fmtEUR(GRUNDFREIBETRAG_2026)}, inflation-indexed) + retiree KV/PV on pensions; {fmtPct(base.capRate * 100, { digits: 3 })} on brokerage gains ({fmtPct(tfs * 100, { digits: 0 })} Teilfreistellung, {fmtEUR(base.allowance)} allowance, Günstigerprüfung, today’s balance as basis); crypto/gold tax-free &gt; 1 yr.
         </p>
       </Assumptions>
     </Section>

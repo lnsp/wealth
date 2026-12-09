@@ -2814,13 +2814,13 @@ func (h *PortfolioHandler) HandleNextActions(w http.ResponseWriter, r *http.Requ
 			continue // nothing realised this year for it to offset
 		}
 		c := harvest[i]
-		offsets := "this year's realised gains"
+		offsets := "realised gains"
 		if c.Share {
-			offsets = "this year's realised share gains (share losses offset nothing else)"
+			offsets = "realised share gains"
 		}
 		actions = append(actions, action{
 			Title:      "Harvest tax loss: " + c.Name,
-			Detail:     fmt.Sprintf("Down %s EUR (%.1f%%). Selling now offsets %s and saves about %s EUR in tax; the position can be bought back.", fmtEUR(-c.Loss), harvestPct[c.ISIN], offsets, fmtEUR(saving)),
+			Detail:     fmt.Sprintf("Down %s EUR (%.1f%%). Realising offsets %s (~%s EUR tax saved).", fmtEUR(-c.Loss), harvestPct[c.ISIN], offsets, fmtEUR(saving)),
 			Impact:     math.Round(saving),
 			ImpactKind: "saving",
 			Urgency:    "this-quarter",
@@ -2844,7 +2844,7 @@ func (h *PortfolioHandler) HandleNextActions(w http.ResponseWriter, r *http.Requ
 		if unusedLoss > 100 {
 			actions = append(actions, action{
 				Title:      "Use loss carry-forward",
-				Detail:     fmt.Sprintf("%s EUR in carry-forward losses available. Gains realised up to this amount are tax-free now; this shifts tax to later rather than saving it.", fmtEUR(unusedLoss)),
+				Detail:     fmt.Sprintf("%s EUR available; offsets realised gains tax-free (defers tax).", fmtEUR(unusedLoss)),
 				Impact:     0,
 				ImpactKind: "saving",
 				Urgency:    "this-quarter",
@@ -2878,7 +2878,7 @@ func (h *PortfolioHandler) HandleNextActions(w http.ResponseWriter, r *http.Requ
 			}
 			actions = append(actions, action{
 				Title:    "Rebalance portfolio",
-				Detail:   fmt.Sprintf("Max drift %.1f pp from target (%s). Consider rebalancing to reduce risk.", maxDrift, driftName),
+				Detail:   fmt.Sprintf("Max drift %.1f pp from target (%s).", maxDrift, driftName),
 				Impact:   0,
 				Urgency:  urgency,
 				Category: "rebalance",
@@ -2937,8 +2937,8 @@ func (h *PortfolioHandler) HandleNextActions(w http.ResponseWriter, r *http.Requ
 				urgency = "this-month" // year-end approaching
 			}
 			actions = append(actions, action{
-				Title:      "Use the rest of your Sparer-Pauschbetrag",
-				Detail:     fmt.Sprintf("Projected %s EUR of your %s EUR allowance used in %d. Realising gains worth about %s EUR of taxable income before 31 December would use the rest tax-free.", fmtEUR(projected), fmtEUR(allowance), now.Year(), fmtEUR(room)),
+				Title:      "Unused Sparer-Pauschbetrag",
+				Detail:     fmt.Sprintf("Projected %s of %s EUR used in %d; ~%s EUR room for tax-free gains before 31 Dec.", fmtEUR(projected), fmtEUR(allowance), now.Year(), fmtEUR(room)),
 				Impact:     math.Round(worth),
 				ImpactKind: "saving",
 				Urgency:    urgency,
@@ -2955,7 +2955,7 @@ func (h *PortfolioHandler) HandleNextActions(w http.ResponseWriter, r *http.Requ
 			if pct > 25 && len(hvs) > 1 {
 				actions = append(actions, action{
 					Title:    "High concentration: " + hv.name,
-					Detail:   fmt.Sprintf("%.0f%% of portfolio in a single position (%s EUR). Consider diversifying to reduce risk.", pct, fmtEUR(hv.value)),
+					Detail:   fmt.Sprintf("%.0f%% of portfolio in a single position (%s EUR).", pct, fmtEUR(hv.value)),
 					Impact:   0,
 					Urgency:  "this-month",
 					Category: "risk",
@@ -2971,7 +2971,7 @@ func (h *PortfolioHandler) HandleNextActions(w http.ResponseWriter, r *http.Requ
 			annualCost := hv.value * hv.ter / 100
 			actions = append(actions, action{
 				Title:    "High cost: " + hv.name,
-				Detail:   fmt.Sprintf("TER %.2f%% costs ~%s EUR/year. Consider a cheaper alternative.", hv.ter, fmtEUR(annualCost)),
+				Detail:   fmt.Sprintf("TER %.2f%% (~%s EUR/yr).", hv.ter, fmtEUR(annualCost)),
 				Impact:   math.Round(annualCost * 0.5), // assume half could be saved
 				Urgency:  "this-quarter",
 				Category: "cost",
@@ -3024,8 +3024,8 @@ func (h *PortfolioHandler) HandleNextActions(w http.ResponseWriter, r *http.Requ
 		vpTaxable, tax := vorabpauschaleTax(entries, tfsMap, nextAllowance, taxRate)
 		if tax > 10 {
 			actions = append(actions, action{
-				Title:      "Prepare for Vorabpauschale",
-				Detail:     fmt.Sprintf("Your funds' Vorabpauschale for %d is about %s EUR taxable. Beyond the %s EUR Sparer-Pauschbetrag for %d, about %s EUR tax will be debited in early January. Keep that much cash in the brokerage account.", now.Year(), fmtEUR(vpTaxable), fmtEUR(nextAllowance), now.Year()+1, fmtEUR(tax)),
+				Title:      "Vorabpauschale due in January",
+				Detail:     fmt.Sprintf("Estimated %d taxable Vorabpauschale: %s EUR (~%s EUR tax above %d allowance of %s EUR). Ensure settlement account cash covers debit.", now.Year(), fmtEUR(vpTaxable), fmtEUR(tax), now.Year()+1, fmtEUR(nextAllowance)),
 				Impact:     math.Round(tax),
 				ImpactKind: "cost",
 				Urgency:    "this-month",

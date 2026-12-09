@@ -40,7 +40,7 @@ export default function UnvestedPanel({ mode }: Props) {
   // Summary mode: compact display for the Net Worth page
   if (mode === 'summary') {
     return (
-      <Section title="Unvested RSUs" subtitle="Estimated net value after withholding, converted to EUR at the latest ECB reference rate.">
+      <Section title="Unvested RSUs" subtitle="Estimated net value after withholding, in EUR.">
         {data.accounts.map((acc, i) => (
           <UnvestedSummaryCard key={acc.account_id} acc={acc} isFirst={i === 0} />
         ))}
@@ -55,20 +55,19 @@ export default function UnvestedPanel({ mode }: Props) {
   return (
     <Section
       title="Unvested RSUs"
-      subtitle="Estimated net value after withholding. Not part of the holdings above until the shares vest."
+      subtitle="Estimated net value after withholding, excluded from holdings until vested."
     >
       <MetricGrid className="mb-6">
         <MetricCard
           label="Total · in EUR"
           value={fmtEUR(data.total_value_eur)}
-          sublabel={foreign.length > 0 ? 'Converted at the latest ECB reference rate' : 'Estimated net value'}
+          sublabel={foreign.length > 0 ? 'Latest ECB rate' : undefined}
         />
         {foreign.map(cur => (
           <MetricCard
             key={cur}
             label={`Of which · in ${cur.toUpperCase()}`}
             value={fmtMoney(data.total_value_by_currency[cur], cur, { cents: false })}
-            sublabel="Before conversion, at the current share price"
           />
         ))}
       </MetricGrid>

@@ -136,7 +136,7 @@ export default function Rentenluecke() {
     <Section
       id="pension-gap"
       title="Pension Gap"
-      subtitle="In German, Rentenlücke: the monthly shortfall between your pensions and the income you want in retirement."
+      subtitle="Monthly retirement income shortfall (Rentenlücke) after tax."
     >
       <div className="grid grid-cols-1 gap-x-3 gap-y-4 md:grid-cols-2">
         <NumberField
@@ -145,18 +145,18 @@ export default function Rentenluecke() {
           integer
           value={pensionNeed}
           onValueChange={v => setPensionNeed(Math.max(0, v))}
-          hint="What you want to live on, after tax, in today’s money."
+          hint="After tax, in today’s €."
         />
         <NumberField
           label="Monthly investment until retirement"
           unit="€ / month"
           value={toNum(pensionContrib)}
           onValueChange={v => setPensionContrib(v > 0 ? String(v) : '')}
-          hint="Leave at 0 to use your net contributions over the last 12 months."
+          hint="0 = trailing 12m net contributions."
         />
       </div>
       <p className="mt-3 text-[13px] text-ink-muted">
-        Uses age {pensionCurrentAge} and retirement age {pensionAge} from Your Profile, and {fmtPct(returnPct)} return, a {fmtPct(swr)} withdrawal rate and {fmtPct(inflation)} inflation from the FIRE Calculator.
+        Age {pensionCurrentAge} → {pensionAge} · {fmtPct(returnPct)} return · {fmtPct(swr)} withdrawal · {fmtPct(inflation)} inflation (Profile & FIRE Calculator).
       </p>
 
       <SubHeading className="mt-6">Pension sources</SubHeading>
@@ -170,7 +170,7 @@ export default function Rentenluecke() {
         <div className="mt-4">
           <EmptyState
             title="No pension sources yet"
-            message="Add the pensions you expect, then calculate the gap. Your yearly pension statement (Renteninformation) lists your pension points."
+            message="Add expected pensions (pension points are listed on your Renteninformation)."
             action={{ label: 'Add statutory pension', onClick: () => addSource(PENSION_TEMPLATES[0]) }}
           />
         </div>
@@ -235,9 +235,9 @@ export default function Rentenluecke() {
               tone={result.gap > 0 ? 'negative' : 'positive'}
               value={result.gap > 0 ? fmtEUR(result.gap) : 'Covered'}
               sublabel={<>
-                Against <span data-privacy="blur">{fmtEUR(pensionNeed)}</span> a month from age {pensionAge}, in today’s money
+                vs. <span data-privacy="blur">{fmtEUR(pensionNeed)}</span>/mo from age {pensionAge} (today’s €)
                 {result.gap_after_all_pensions != null && Math.abs(result.gap_after_all_pensions - result.gap) >= 1 && (
-                  <>; <span data-privacy="blur">{result.gap_after_all_pensions > 0 ? fmtEUR(result.gap_after_all_pensions) : 'covered'}</span> once every pension has started</>
+                  <>; <span data-privacy="blur">{result.gap_after_all_pensions > 0 ? fmtEUR(result.gap_after_all_pensions) : 'covered'}</span> once all pensions start</>
                 )}
               </>}
             />
@@ -245,26 +245,26 @@ export default function Rentenluecke() {
               label="Extra savings needed"
               money={result.sparplan_to_close > 0}
               value={result.sparplan_to_close > 0 ? fmtEUR(result.sparplan_to_close) : 'None'}
-              sublabel="A month until retirement, to close the gap"
+              sublabel="Per month until retirement"
             />
             <MetricCard
               label="Projected portfolio"
               value={fmtEUR(result.projected_portfolio)}
               sublabel={result.monthly_contrib > 0
-                ? <>At retirement in today’s money, investing <span data-privacy="blur">{fmtEUR(result.monthly_contrib)}</span> a month</>
-                : 'At retirement in today’s money, without further investing'}
+                ? <>At retirement, <span data-privacy="blur">{fmtEUR(result.monthly_contrib)}</span>/mo (today’s €)</>
+                : 'At retirement, no new deposits (today’s €)'}
             />
             <MetricCard
               label="Portfolio withdrawal"
               value={fmtEUR(result.portfolio_net)}
-              sublabel="A month, after tax on the gain, in today’s money"
+              sublabel="Monthly, net of capital gains tax (today’s €)"
             />
           </MetricGrid>
 
           <SubHeading className="mt-6">Monthly income after tax, against your target</SubHeading>
           <p className="mt-1 mb-3 text-[13px] text-ink-muted">
-            Share of the desired retirement income each source covers at age {pensionAge}.
-            {result.sources.some(s => s.starts_after_retirement) && <> Sources that start later count as 0 here.</>}
+            Share of target income at age {pensionAge}.
+            {result.sources.some(s => s.starts_after_retirement) && <> Later-starting sources count as 0.</>}
           </p>
           <RankedBars items={incomeBars} scale="max" />
 
@@ -272,8 +272,7 @@ export default function Rentenluecke() {
             <div className="mt-6">
               <SubHeading>If you retired at a different age</SubHeading>
               <p className="mt-1 text-[13px] text-ink-muted">
-                Monthly income after tax in the first year of retirement, by retirement age; the dashed line is the remaining gap.
-                The statutory pension starts at {EARLIEST_STATUTORY_AGE} at the earliest, with up to 14,4 % less; your pension points may also be fewer if you stop earlier.
+                First-year net monthly income by retirement age (dashed: remaining gap). Statutory pension earliest at {EARLIEST_STATUTORY_AGE} (up to 14,4 % reduction).
               </p>
               <EChartWrapper
                 option={{
@@ -302,9 +301,7 @@ export default function Rentenluecke() {
           )}
 
           <p className="mt-4 text-[13px] text-ink-muted">
-            Estimate only, in today’s money. Pensions: one pension point is worth {fmtEUR(result.rentenwert, { cents: true })} a month; income tax uses the 2026 tariff on all pensions together, with the taxable share set by the start year (statutory, Rürup) or age (private annuity), and company and Riester pensions taxed in full.
-            Retirees’ health and care insurance: about {fmtPct(((KV_RATE + KV_ZUSATZ_2026) / 2 + PV_RATE_2026) * 100, { digits: 2 })} on the statutory pension, the full rate on company pensions above {fmtEUR(VERSORGUNGSBEZUG_FREIBETRAG_2026, { cents: true })} a month, none on private, Riester and Rürup pensions.
-            The portfolio withdrawal is taxed only on its gain. The result reflects the inputs at the time you pressed Calculate.
+            Today’s €. Rentenwert {fmtEUR(result.rentenwert, { cents: true })}/pt; 2026 income tax tariff on combined pensions (statutory/Rürup by start year, private by age, bAV/Riester 100 %). KV/PV: {fmtPct(((KV_RATE + KV_ZUSATZ_2026) / 2 + PV_RATE_2026) * 100, { digits: 2 })} on statutory, full rate on bAV above {fmtEUR(VERSORGUNGSBEZUG_FREIBETRAG_2026, { cents: true })}/mo, none on private/Riester/Rürup. Portfolio taxed on gains only.
           </p>
         </div>
       )}

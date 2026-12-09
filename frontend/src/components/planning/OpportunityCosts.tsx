@@ -81,10 +81,10 @@ export default function OpportunityCosts() {
   return (
     <Section
       id="opportunity-costs"
-      title="Money Left on the Table"
-      subtitle="Opportunity costs: what idle cash, late investing and unused tax breaks cost you each year. All figures are estimates."
+      title="Opportunity Costs"
+      subtitle="Estimated annual drag from idle cash, timing, allocation drift, and unused tax breaks."
     >
-      <SubHeading>Costs of inaction, per year</SubHeading>
+      <SubHeading>Annual portfolio drag</SubHeading>
       {loading && <LoadingState message="Loading opportunity costs" lines={3} />}
       {error && (
         <div className="mt-3">
@@ -93,7 +93,7 @@ export default function OpportunityCosts() {
       )}
       {data && data.total_annual <= 50 && (
         <p className="mt-2 text-[14px] text-ink-body">
-          Under 50 € a year in total — nothing here is worth acting on.
+          Estimated total is under 50 €/yr.
         </p>
       )}
       {data && data.total_annual > 50 && (
@@ -104,40 +104,39 @@ export default function OpportunityCosts() {
               tone={costTone(data.cash_drag.annual_cost)}
               value={fmtEUR(data.cash_drag.annual_cost)}
               sublabel={data.cash_drag.reserve_known === false
-                ? 'Enter your annual expenses in the FIRE Calculator to size the emergency reserve'
-                : <><span data-privacy="blur">{fmtEUR(data.cash_drag.excess_cash)}</span> above a reserve of <span data-privacy="blur">{fmtEUR(data.cash_drag.recommended_reserve)}</span> ({RESERVE_MONTHS} months of expenses), at {fmtPct(data.cash_drag.expected_return_pct ?? 7, { digits: 0 })} expected return minus {fmtPct(data.cash_drag.cash_rate_pct ?? 2.5)} savings interest</>}
+                ? 'Set annual expenses in FIRE Calculator'
+                : <><span data-privacy="blur">{fmtEUR(data.cash_drag.excess_cash)}</span> above {RESERVE_MONTHS}-mo reserve (<span data-privacy="blur">{fmtEUR(data.cash_drag.recommended_reserve)}</span>), {fmtPct((data.cash_drag.expected_return_pct ?? 7) - (data.cash_drag.cash_rate_pct ?? 2.5))} spread</>}
             />
             <MetricCard
               label="Investing late in the month"
               tone={costTone(data.timing.annual_cost)}
               value={fmtEUR(data.timing.annual_cost)}
-              sublabel={`You invest on day ${data.timing.avg_invest_day} of the month on average; compared with day 1`}
+              sublabel={`Avg. invest day ${data.timing.avg_invest_day} vs. day 1`}
             />
             <MetricCard
               label="Not rebalancing"
               tone={costTone(data.rebalance.annual_cost)}
               value={fmtEUR(data.rebalance.annual_cost)}
-              sublabel="Assumes 2 % lower return on the amount that would have to move to reach your target weights"
+              sublabel="2 % assumed drag on drifted weight"
             />
             <MetricCard
               label="Unused tax allowance"
               tone={costTone(data.fsa_waste.annual_cost)}
               value={fmtEUR(data.fsa_waste.annual_cost)}
-              sublabel={<><span data-privacy="blur">{fmtEUR(data.fsa_waste.unused)}</span> of your <span data-privacy="blur">{fmtEUR(data.fsa_waste.allowance ?? 1000)}</span> saver’s allowance looks set to go unused this year, after dividends, interest, realised gains and the Vorabpauschale; the cost is the tax on gains you could realise into it tax-free</>}
+              sublabel={<><span data-privacy="blur">{fmtEUR(data.fsa_waste.unused)}</span> of <span data-privacy="blur">{fmtEUR(data.fsa_waste.allowance ?? 1000)}</span> allowance unused</>}
             />
             <MetricCard
               label="Total per year"
               tone={costTone(data.total_annual)}
               value={fmtEUR(data.total_annual)}
-              sublabel="Sum of the four estimates"
             />
           </MetricGrid>
 
           {data.monthly_rollup.length > 0 && (
             <div className="mt-6">
-              <SubHeading>How the cost adds up over the year</SubHeading>
+              <SubHeading>Cumulative annual cost</SubHeading>
               <p className="mt-1 text-[13px] text-ink-muted">
-                Cumulative, not per month: each bar is the running total since January, reaching <span data-privacy="blur">{fmtEUR(yearEnd)}</span> by December.
+                Running total from January (year-end: <span data-privacy="blur">{fmtEUR(yearEnd)}</span>).
               </p>
               <EChartWrapper
                 option={{

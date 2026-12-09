@@ -152,7 +152,7 @@ function Calendar({ query }: { query: string }) {
 const NoKap = () => (
   <EmptyState
     title="Nothing to file yet"
-    message="Anlage KAP figures are built from sales, dividends and interest. They appear once such transactions exist for the tax year."
+    message="Import sales, dividends, or interest for this year to populate Anlage KAP."
     action={{ label: 'Import transactions', href: '/transactions' }}
   />
 );
@@ -160,19 +160,19 @@ const NoKap = () => (
 const SECTION_COPY: Record<KapSection, { title: string; note: string }> = {
   domestic: {
     title: 'Income with German Tax Withheld (Lines 7–17)',
-    note: 'Copy these lines from each German bank’s Steuerbescheinigung (tax certificate). The amounts marked “Estimate” are this app’s figures to check the certificates against.',
+    note: 'Copy from each German bank’s Steuerbescheinigung; “Estimate” marks app figures for cross-checking.',
   },
   foreign: {
     title: 'Income Without German Tax Withheld (Lines 18–26)',
-    note: 'Foreign brokers issue no German certificate, so you declare this income yourself.',
+    note: 'Foreign brokers issue no German certificate; declare directly.',
   },
   taxes: {
     title: 'Tax Withheld and Creditable (Lines 37–42)',
-    note: 'Lines 37 to 39 come from your Steuerbescheinigung; line 41 from your foreign broker’s statements.',
+    note: 'Lines 37–39 from your Steuerbescheinigung; line 41 from foreign broker statements.',
   },
   inv: {
     title: 'Anlage KAP-INV: Funds at Foreign Brokers',
-    note: 'A separate form for investment funds without German withholding. Enter amounts before the Teilfreistellung (partial exemption); the tax office applies it.',
+    note: 'Gross fund amounts without German withholding, before Teilfreistellung.',
   },
 };
 
@@ -240,7 +240,7 @@ function AnlageKap({ kap, query }: { kap: LoadState<AnlageKAP>; query: string })
   const year = kap.data?.year;
   return (
     <Section title={year ? `Anlage KAP ${year}` : 'Anlage KAP'}
-      subtitle="Anlage KAP is the capital income form of the German tax return. These are the figures to enter, line by line, with the form’s own wording next to each line number."
+      subtitle="Line-by-line capital income figures with official form wording."
       actions={year ? (
         <>
           <a href={`/api/analysis/export-tax?year=${year}${query.replace('?', '&')}`} download className="apple-btn-secondary apple-btn-sm min-h-[44px] md:min-h-[36px]">Export CSV</a>
@@ -283,7 +283,7 @@ function AnlageKap({ kap, query }: { kap: LoadState<AnlageKAP>; query: string })
                 },
               ]} />
               <p className="mt-2 text-[12px] text-ink-muted">
-                Same calculation as the Overview: assumes every bank’s losses are declared and includes losses carried in from earlier years. Joint filing and church tax follow the settings on the Overview and Tools tabs.
+                Assumes all bank losses are declared; uses joint-filing and church-tax settings from Overview and Tools.
               </p>
 
               <SubHeadingRow>By Broker</SubHeadingRow>
@@ -312,10 +312,10 @@ function AnlageKap({ kap, query }: { kap: LoadState<AnlageKAP>; query: string })
                         : <p className="text-[13px] text-ink-muted">No taxable income this year.</p>}
                       <p className="mt-2 text-[12px] text-ink-muted">
                         {b.domestic
-                          ? 'Withholds German tax and issues a Steuerbescheinigung: copy lines 7 to 17 and 37 to 39 from it.'
+                          ? 'Issues Steuerbescheinigung (lines 7–17, 37–39).'
                           : b.domicile_assumed
-                            ? 'The app does not know whether this institution withholds German tax, so it is treated as foreign. If it issued a Steuerbescheinigung, use that instead.'
-                            : 'Withholds no German tax: its income goes on lines 19 to 23, funds on Anlage KAP-INV.'}
+                            ? 'Domicile unknown, treated as foreign; use Steuerbescheinigung if issued.'
+                            : 'Foreign broker (lines 19–23; funds on KAP-INV).'}
                       </p>
                     </div>
                   );
@@ -372,7 +372,7 @@ function Reconciliation({ kap }: { kap: LoadState<AnlageKAP> }) {
   };
   return (
     <Section title="Steuerbescheid Reconciliation"
-      subtitle="When your Steuerbescheid (tax assessment notice) arrives, enter the tax office’s figure for each line to compare it with this app’s.">
+      subtitle="Compare tax office figures from your Steuerbescheid line by line.">
       <Loaded state={kap} lines={5}>
         {data => {
           // Lines the app cannot estimate (line 16) have nothing to compare against.

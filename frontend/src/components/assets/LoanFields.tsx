@@ -92,7 +92,7 @@ export default function LoanFields({ value, onChange, idPrefix }: {
 
   return (
     <div className="grid gap-x-5 gap-y-4" style={formGrid(190)}>
-      <Field id={id('lender')} label="Lender" value={value.lender} onChange={set('lender')} hint="For example your bank" />
+      <Field id={id('lender')} label="Lender" value={value.lender} onChange={set('lender')} />
       <Field id={id('name')} label="Name" value={value.name} onChange={set('name')} />
       <Field id={id('principal')} label="Loan amount" unit="€" type="number" inputMode="decimal" min="1" step="0.01" required value={value.principal} onChange={set('principal')} />
       <Field id={id('payout')} label="Paid out on" type="date" required value={value.payout_date} onChange={set('payout_date')} />
@@ -100,7 +100,7 @@ export default function LoanFields({ value, onChange, idPrefix }: {
       <Field id={id('rate')} label="Nominal rate" unit="% / year" type="number" inputMode="decimal" min="0" max="20" step="0.01" required value={value.rate_pct} onChange={set('rate_pct')} />
       <Field id={id('repay')} label="Initial repayment" unit="% / year" type="number" inputMode="decimal" min="0" max="20" step="0.01" value={value.repayment_pct} onChange={set('repayment_pct')} />
       <Field id={id('payment')} label="Monthly payment (optional)" unit="€" type="number" inputMode="decimal" min="0" step="0.01" value={value.monthly_payment} onChange={set('monthly_payment')}
-        hint={computed != null ? `Leave empty to use ${fmtEUR(computed, { cents: true })} from the repayment rate` : 'Leave empty to derive it from the repayment rate'} />
+        hint={computed != null ? `Blank = ${fmtEUR(computed, { cents: true })}` : 'Blank = from repayment rate'} />
       <Field id={id('fixed')} label="Fixed rate until" type="date" value={value.fixed_until} onChange={set('fixed_until')} />
       <Field id={id('followup')} label="Rate after that (optional)" unit="% / year" type="number" inputMode="decimal" min="0" max="20" step="0.01" value={value.followup_rate_pct} onChange={set('followup_rate_pct')} hint="Leave empty to assume the same rate" />
       <Field id={id('extra')} label="Extra repayment allowed" unit="% / year" type="number" inputMode="decimal" min="0" max="100" step="0.5" value={value.extra_allowance_pct} onChange={set('extra_allowance_pct')} />
@@ -109,9 +109,8 @@ export default function LoanFields({ value, onChange, idPrefix }: {
         {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
       </SelectField>
       <p className="text-[13px] text-ink-body" style={{ gridColumn: '1 / -1' }}>
-        Monthly payment{' '}
+        Monthly payment:{' '}
         <strong data-privacy="blur">{value.monthly_payment ? fmtEUR(num(value.monthly_payment), { cents: true }) : computed != null ? fmtEUR(computed, { cents: true }) : '—'}</strong>
-        {!value.monthly_payment && computed != null && ' (from the repayment rate)'}. Payments from the chosen account are matched automatically.
       </p>
     </div>
   );

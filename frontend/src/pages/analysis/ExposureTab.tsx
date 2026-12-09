@@ -11,8 +11,8 @@ import type { LoadState, ShareBarItem } from './shared';
 type Summary = Awaited<ReturnType<typeof api.getAllocationSummary>>;
 type Matrix = { labels: string[]; matrix: (number | null)[][] };
 
-const FUND_DATA_HINT = 'Sector, country and constituent data is fetched in the background for each ETF and fund you hold.';
-const STOCK_SECTOR_HINT = 'Sector data comes from fund profiles, so it covers ETFs and funds only. Single shares have no sector source yet and are counted as unknown.';
+const FUND_DATA_HINT = 'Fetched in the background for ETFs and funds.';
+const STOCK_SECTOR_HINT = 'Single stocks have no sector data and appear as unknown.';
 /** Bucket the backend uses for value without sector, country or currency data. */
 const UNKNOWN = 'Unknown';
 /** Asset classes whose constituents and fund data may be on record. */
@@ -77,7 +77,7 @@ function shareItems(entries: [string, number][], limit?: number, otherLabel = 'O
 
 function SectorAllocation({ summary }: { summary: LoadState<Summary> }) {
   return (
-    <Section first title="Sector Allocation" subtitle="Look-through exposure by sector, across all funds and single stocks.">
+    <Section first title="Sector Allocation" subtitle="Look-through exposure by sector.">
       <Loaded state={summary} lines={6}>
         {data => {
           const entries = Object.entries(rec(data?.sectors));
@@ -103,7 +103,7 @@ function SectorAllocation({ summary }: { summary: LoadState<Summary> }) {
 
 function CountryAllocation({ summary }: { summary: LoadState<Summary> }) {
   return (
-    <Section title="Country Allocation" subtitle="Where the companies you own are based: fund data for ETFs, the issuer’s country (from the ISIN) for single shares.">
+    <Section title="Country Allocation" subtitle="Look-through country weights (fund data for ETFs, ISIN domicile for single stocks).">
       <Loaded state={summary} lines={6}>
         {data => {
           const all = Object.entries(rec(data?.countries)).filter(([, v]) => v > 0);
@@ -125,7 +125,7 @@ function CountryAllocation({ summary }: { summary: LoadState<Summary> }) {
 
 function CurrencyExposure({ summary }: { summary: LoadState<Summary> }) {
   return (
-    <Section title="Currency Exposure" subtitle="Underlying currency exposure, based on where each holding’s assets are. Funds without country data count as unknown, not as their trading currency.">
+    <Section title="Currency Exposure" subtitle="Underlying currency exposure by asset domicile.">
       <Loaded state={summary} lines={4}>
         {data => {
           const all = arr(data?.currencies).filter(c => num(c.value) > 0);
@@ -156,7 +156,7 @@ function SectorDrift() {
   const [period, setPeriod] = useState<Period>('All');
   const history = useLoad(() => api.getSectorHistory());
   return (
-    <Section title="Sector Drift Over Time" subtitle="Sector shares of the portfolio’s market value at the end of each month, with today as the last point. Current sector weights are applied to past holdings."
+    <Section title="Sector Drift Over Time" subtitle="Month-end portfolio weights using current fund sector data."
       actions={<PeriodSelector value={period} onChange={setPeriod} />}>
       <Loaded state={history} lines={6}>
         {data => {
@@ -167,10 +167,10 @@ function SectorDrift() {
           const sectors = arr(data?.sectors).filter(s => points.some(p => num(rec(p.sectors)[s]) > 0.05))
             .sort((a, b) => Number(a === UNKNOWN) - Number(b === UNKNOWN));
           const hasAny = arr(data?.sectors).some(s => s !== UNKNOWN && all.some(p => num(rec(p.sectors)[s]) > 0.05));
-          if (!hasAny) return <NoFundData title="No sector history yet" message={`Sector history is rebuilt from your transactions once fund data is available. ${STOCK_SECTOR_HINT}`} onDone={history.reload} />;
+          if (!hasAny) return <NoFundData title="No sector history yet" message={`Rebuilt from transactions once fund data loads. ${STOCK_SECTOR_HINT}`} onDone={history.reload} />;
           if (sectors.length === 0 || points.length < 2) return <Statement>No sector history in this period. Choose a longer period.</Statement>;
           if (sectors.length === 1 && sectors[0] === UNKNOWN) return <Statement>None of the holdings in this period has sector data. Choose a longer period.</Statement>;
-          if (sectors.length === 1) return <Statement>The portfolio sat in 1 sector, {sectors[0]}, throughout this period, so there is no drift to show.</Statement>;
+          if (sectors.length === 1) return <Statement>100 % in {sectors[0]} throughout this period.</Statement>;
           return (
             <EChartWrapper option={{
               tooltip: {
@@ -212,7 +212,7 @@ function AllocationTreemap() {
   const tc = useThemeColors();
   const treemap = useLoad(() => api.getTreemap());
   return (
-    <Section title="Portfolio Allocation" subtitle="Every holding at its market value, each ETF broken down into its largest holdings; the rest of the fund is one grey tile. Select a tile to zoom in; use the trail below the chart to go back.">
+    <Section title="Portfolio Allocation" subtitle="Market value by holding and top ETF constituents. Select a tile to zoom in.">
       <Loaded state={treemap} lines={6}>
         {data => {
           // The part of a fund outside its listed holdings is neutral, not a company.
@@ -265,7 +265,7 @@ function AllocationTreemap() {
 function TopSharedHoldings() {
   const top = useLoad(() => api.getTopHoldings());
   return (
-    <Section title="Top Holdings" subtitle="The companies with the largest share of your whole portfolio: shares you hold directly plus the largest holdings inside each ETF.">
+    <Section title="Top Holdings" subtitle="Direct shares plus top ETF constituents as a share of the portfolio.">
       <Loaded state={top} lines={6}>
         {data => {
           const list = arr(data?.holdings).slice(0, 15);
@@ -281,7 +281,7 @@ function TopSharedHoldings() {
               }))} />
               {coverage > 0 && coverage < 99.5 && (
                 <p className="mt-3 text-[13px] text-ink-muted">
-                  Shares of the whole portfolio. {fmtPct(coverage)} of it is attributed to named companies; fund data lists only each ETF’s largest holdings (usually the top 10), so smaller positions inside funds are not counted.
+                  Covers {fmtPct(coverage)} of portfolio value (based on each ETF’s listed top holdings).
                 </p>
               )}
             </>
@@ -336,11 +336,11 @@ function OverlapMatrix() {
   const tc = useThemeColors();
   const overlap = useLoad(() => api.getOverlap());
   return (
-    <Section title="ETF Overlap of Top Holdings" subtitle="How much of each pair of ETFs sits in the same companies, counting only the holdings listed for each fund (usually its top 10).">
+    <Section title="ETF Overlap of Top Holdings" subtitle="Shared weight across listed ETF constituents (typically top 10).">
       <Loaded state={overlap} lines={5}>
         {data => {
           const labels = arr(data?.labels);
-          if (labels.length < 2) return <Statement>Overlap compares pairs of ETFs, so it needs at least 2 ETFs with constituent data.</Statement>;
+          if (labels.length < 2) return <Statement>Requires at least 2 ETFs with constituent data.</Statement>;
           const coverage = arr(data?.coverage);
           const counts = arr(data?.constituent_counts);
           const partial = coverage.some(c => num(c) < 99.5);
@@ -350,7 +350,7 @@ function OverlapMatrix() {
                 colours={[tc.parchmentDeep, mixHex(tc.parchment, tc.sage, 0.6)]} />
               {partial && (
                 <p className="mt-3 text-[13px] text-ink-muted">
-                  Each figure is a lower bound: the listed holdings cover only part of each fund, so the real overlap is at least this high and, for two broad index funds, usually much higher.
+                  Lower bound based on partial constituent data; true overlap for broad index funds is typically higher.
                 </p>
               )}
               {coverage.length === labels.length && (
@@ -374,10 +374,10 @@ function CorrelationMatrix() {
   const tc = useThemeColors();
   const correlation = useLoad(() => api.getCorrelation());
   return (
-    <Section title="Price Correlation" subtitle="How closely the holdings’ prices in euros move together, measured over the dates both have a price: from −1 (opposite) to 1 (identical). Lower values mean better diversification.">
+    <Section title="Price Correlation" subtitle="Pairwise EUR return correlation (−1 to 1) over shared price dates.">
       <Loaded state={correlation} lines={5}>
         {data => {
-          if (arr(data?.labels).length < 2) return <Statement>Correlation compares pairs of holdings, so it needs at least 2 holdings with enough price history.</Statement>;
+          if (arr(data?.labels).length < 2) return <Statement>Requires at least 2 holdings with shared price history.</Statement>;
           const blank = arr(data?.matrix).some(row => arr(row).some(v => v == null));
           return (
             <>
@@ -385,7 +385,7 @@ function CorrelationMatrix() {
                 colours={[mixHex(tc.parchment, tc.claret, 0.55), tc.parchmentDeep, mixHex(tc.parchment, tc.sage, 0.6)]} />
               {blank && (
                 <p className="mt-3 text-[13px] text-ink-muted">
-                  Blank cells: the two holdings share fewer than {num(data?.min_observations) || 20} price changes, too few for a meaningful figure.
+                  Blank cells have fewer than {num(data?.min_observations) || 20} shared return dates.
                 </p>
               )}
             </>
@@ -435,7 +435,7 @@ function EtfBreakdown({ etfs, onConstituents }: { etfs: LoadState<HoldingRow[]>;
           // One button per fund, even when it is held in several accounts.
           const funds = [...new Map(list.map(h => [h.security_isin, h])).values()];
           if (funds.length === 0) {
-            return <EmptyState title="No ETFs held" message="This breakdown lists the companies inside each ETF. It appears once you hold at least one." action={{ label: 'Import transactions', href: '/transactions' }} />;
+            return <EmptyState title="No ETFs held" message="Import ETF transactions to inspect constituent weights." action={{ label: 'Import transactions', href: '/transactions' }} />;
           }
           return (
             <>
@@ -558,10 +558,10 @@ const ESG_ALTERNATIVES: Record<string, { isin: string; name: string; ter: number
 
 function Sustainability({ etfs, constituents }: { etfs: LoadState<HoldingRow[]>; constituents: ETFHoldingEntry[] }) {
   return (
-    <Section title="Sustainability" subtitle="ESG (environmental, social, governance) strategy read from each fund’s name. Carbon intensity and the score are rough estimates.">
+    <Section title="Sustainability" subtitle="ESG classification from fund names; carbon intensity and score are rough estimates.">
       <Loaded state={etfs} lines={5}>
         {list => {
-          if (list.length === 0) return <Statement>No ETFs held, so there is nothing to classify.</Statement>;
+          if (list.length === 0) return <Statement>No ETFs held.</Statement>;
           // Merge the same fund held in several accounts.
           const byIsin = new Map<string, { isin: string; name: string; value: number; strategy: EsgStrategy }>();
           for (const h of list) {

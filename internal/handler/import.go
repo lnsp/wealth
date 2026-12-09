@@ -100,7 +100,7 @@ func (h *ImportHandler) HandleImport(w http.ResponseWriter, r *http.Request) {
 	// crypto, pension, or precious_metals accounts).
 	if result.AccountType != "" && !compatibleImportAccountType(result.AccountType, account.Type) {
 		writeError(w, http.StatusBadRequest,
-			fmt.Sprintf("CSV contains %s transactions but target account %q is type %q. Select the correct account.",
+			fmt.Sprintf("CSV contains %s transactions, incompatible with %q (%s).",
 				result.AccountType, account.Name, account.Type))
 		return
 	}
@@ -110,7 +110,7 @@ func (h *ImportHandler) HandleImport(w http.ResponseWriter, r *http.Request) {
 	// stored as ISIN-less transfers, which count as cash withdrawals.
 	if result.Institution == "morgan_stanley" && strings.TrimSpace(account.ImportSecurityISIN.String) == "" {
 		writeError(w, http.StatusBadRequest,
-			fmt.Sprintf("Account %q has no Stock ISIN. Morgan Stanley files don't name the stock, so set the account's Stock ISIN in Settings > Accounts before importing.", account.Name))
+			fmt.Sprintf("Account %q needs a Stock ISIN in Settings > Accounts before importing Morgan Stanley files.", account.Name))
 		return
 	}
 
@@ -145,7 +145,7 @@ func (h *ImportHandler) HandleImport(w http.ResponseWriter, r *http.Request) {
 	if filename != "" {
 		if otherAccount, err := h.queries.CheckFileImportedToOtherAccount(r.Context(), db.CheckFileImportedToOtherAccountParams{AccountID: accountID, Filename: filename}); err == nil {
 			result.Warnings = append(result.Warnings,
-				fmt.Sprintf("This file was previously imported to account %q — verify you are not double-counting transactions.", otherAccount))
+				fmt.Sprintf("File was previously imported to account %q; check for duplicate transactions.", otherAccount))
 		}
 	}
 
@@ -194,7 +194,7 @@ func (h *ImportHandler) HandleImport(w http.ResponseWriter, r *http.Request) {
 	result.RSUVests = vestCount
 	if adopted > 0 {
 		result.Warnings = append(result.Warnings,
-			fmt.Sprintf("%d transactions matched existing rows imported by an older version (same date, type, quantity and amount) and were deduplicated instead of inserted.", adopted))
+			fmt.Sprintf("%d transactions matched existing rows from an earlier import and were skipped.", adopted))
 	}
 
 	// Refresh materialized view (CONCURRENTLY must run outside transaction)

@@ -37,7 +37,7 @@ function BenchmarkComparison() {
   const name = bench.data?.benchmark_name?.trim();
   return (
     <Section first title={name && bench.data?.available !== false ? `What If You Had Bought ${name}?` : 'What If You Had Bought the Benchmark?'}
-      subtitle="Puts your cash and securities into a single benchmark fund on the first day both have data, then replays every later deposit, withdrawal and share grant through it at market value. Property, vehicles and their loans are not included.">
+      subtitle="Replays your cash, securities, and cash flows through a single benchmark (excludes property, vehicles, and loans).">
       <Loaded state={bench} lines={6}>
         {data => {
           const points = arr(data?.comparison);
@@ -75,7 +75,7 @@ function BenchmarkComparison() {
                 <MetricCard label={benchName} value={fmtEUR(data.benchmark_value)}
                   sublabel={data.start_date ? `Same money and flows since ${fmtDateLong(data.start_date)}` : 'Same money and flows, benchmark only'} />
                 <MetricCard label="Difference" value={fmtEUR(data.difference, { sign: true })} tone={toneOf(num(data.difference))}
-                  sublabel={num(data.difference) >= 0 ? 'You are ahead of the benchmark' : 'You are behind the benchmark'} />
+                  sublabel={num(data.difference) >= 0 ? 'Ahead of benchmark' : 'Behind benchmark'} />
               </MetricGrid>
               <SubHeading className="mt-6 mb-2">Value Over Time</SubHeading>
               <EChartWrapper option={{
@@ -103,7 +103,7 @@ function PurchasingPower() {
   const tc = useThemeColors();
   const inflation = useLoad<Inflation>(() => api.getInflation());
   return (
-    <Section title="Purchasing Power" subtitle="Your cash and securities as recorded (nominal) and in today’s euros (real), deflated with the German consumer price index (VPI, Destatis). Property, vehicles and their loans are not included.">
+    <Section title="Purchasing Power" subtitle="Nominal vs. inflation-adjusted investable wealth (German CPI / Destatis VPI).">
       <Loaded state={inflation} lines={6}>
         {data => {
           const history = arr(data?.history);
@@ -127,7 +127,7 @@ function PurchasingPower() {
                   <MetricCard money={false} label="Return after inflation" value={fmtPct(data.real_return, { sign: true })} tone={toneOf(num(data.real_return))}
                     sublabel={data.inflation_pct != null ? `Consumer prices ${fmtPct(data.inflation_pct, { sign: true })} over the same period` : 'After consumer-price inflation'} />
                   <MetricCard label="Lost to inflation" value={fmtEUR(Math.max(0, num(data.purchasing_power_lost)))}
-                    sublabel={data.window_start ? `Purchasing power taken from the ${fmtDateLong(data.window_start)} value, in today’s euros` : 'In today’s euros'} />
+                    sublabel={data.window_start ? `Since ${fmtDateLong(data.window_start)}, in today’s €` : 'In today’s €'} />
                 </MetricGrid>
               )}
               <SubHeading className={`${hasReturns ? 'mt-6' : ''} mb-2`}>Nominal and Real Value</SubHeading>
@@ -157,7 +157,7 @@ function ExchangeRates() {
   const fx = useLoad(() => api.getFXHistory());
   const backfill = useJobTrigger('/api/settings/refresh-historical-prices', fx.reload);
   return (
-    <Section title="Exchange Rates" subtitle="How much of each foreign currency you hold in securities or cash 1 € buys (ECB reference rates). A falling line means the euro has weakened, which lifts the euro value of holdings in that currency.">
+    <Section title="Exchange Rates" subtitle="ECB reference rates per 1 € for currencies you hold.">
       <Loaded state={fx} lines={5}>
         {data => {
           const rates = rec(data?.rates);
@@ -176,7 +176,7 @@ function ExchangeRates() {
             return (
               <EmptyState
                 title="No exchange rate history yet"
-                message="Rates are loaded for each foreign currency you hold. With only euro holdings there is nothing to show."
+                message="Loaded for foreign currencies in your portfolio."
                 action={{ label: 'Load historical prices', onClick: backfill.run }}
               >
                 {backfill.message && <p role="status" className="text-[13px] text-ink-muted">{backfill.message}</p>}

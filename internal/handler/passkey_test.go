@@ -209,7 +209,7 @@ func (c *ceremonyState) begin(userID uuid.UUID) {
 // the session; if absent, reject.
 func (c *ceremonyState) finish(userID uuid.UUID) (bool, string) {
 	if c.sessions == nil || !c.sessions[userID] {
-		return false, "no registration session — call begin first"
+		return false, "no active registration session"
 	}
 	delete(c.sessions, userID)
 	return true, ""

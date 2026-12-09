@@ -49,23 +49,19 @@ export default function MoneyLeftOnTable() {
 
   return (
     <div>
-      <SubHeading>Unused tax-advantaged accounts, per year</SubHeading>
+      <SubHeading>Unused tax wrappers, per year</SubHeading>
       {!hasAnyGap ? (
         <p className="mt-2 text-[14px] text-ink-body">
-          Nothing flagged: you have a company pension (bAV) and a Riester account, and a Rürup deduction is either in use or not worthwhile below a 35 % marginal tax rate.
+          No unused bAV, Riester, or Rürup allowances flagged.
         </p>
       ) : (
-        <>
-          <p className="mt-1 text-[13px] text-ink-muted">
-            Estimates of what the accounts you don’t have could add each year. Uses the marginal tax rate, children and gross income from Your Profile.
-          </p>
-          <MetricGrid className="mt-3">
+        <MetricGrid className="mt-3">
             {forfeitedMatch > 0 && (
               <MetricCard
                 label="Company pension subsidy"
                 tone="negative"
                 value={fmtEUR(forfeitedMatch)}
-                sublabel={`No company pension (bAV) is set up. By law your employer adds at least ${fmtPct(BAV_MIN_EMPLOYER_SUBSIDY * 100, { digits: 0 })} of salary converted, on up to ${fmtEUR(BAV_SV_FREE_2026)} a year; many add more.`}
+                sublabel={`Min. ${fmtPct(BAV_MIN_EMPLOYER_SUBSIDY * 100, { digits: 0 })} employer bAV match up to ${fmtEUR(BAV_SV_FREE_2026)}/yr`}
               />
             )}
             {forfeitedRiester > 0 && (
@@ -74,8 +70,8 @@ export default function MoneyLeftOnTable() {
                 tone="negative"
                 value={fmtEUR(forfeitedRiester)}
                 sublabel={numCh > 0
-                  ? `State allowances (Zulagen): ${fmtEUR(RIESTER_GRUNDZULAGE)} basic plus ${fmtEUR(RIESTER_KINDERZULAGE)} for each of ${numCh} ${numCh === 1 ? 'child' : 'children'}. No Riester account.`
-                  : `State basic allowance (Grundzulage) of ${fmtEUR(RIESTER_GRUNDZULAGE)}. No Riester account.`}
+                  ? `Zulagen: ${fmtEUR(RIESTER_GRUNDZULAGE)} + ${numCh} × ${fmtEUR(RIESTER_KINDERZULAGE)}`
+                  : `Grundzulage (${fmtEUR(RIESTER_GRUNDZULAGE)}/yr)`}
               />
             )}
             {totalForfeited > 0 && (
@@ -84,13 +80,13 @@ export default function MoneyLeftOnTable() {
                   label="After 10 years"
                   tone={impact10 > 0 ? 'negative' : 'neutral'}
                   value={fmtEUR(impact10)}
-                  sublabel={`The allowances above, invested at ${fmtPct(COMPOUND_RATE * 100, { digits: 0 })} a year`}
+                  sublabel={`Compounded at ${fmtPct(COMPOUND_RATE * 100, { digits: 0 })}/yr`}
                 />
                 <MetricCard
                   label="After 30 years"
                   tone={impact30 > 0 ? 'negative' : 'neutral'}
                   value={fmtEUR(impact30)}
-                  sublabel={`The allowances above, invested at ${fmtPct(COMPOUND_RATE * 100, { digits: 0 })} a year`}
+                  sublabel={`Compounded at ${fmtPct(COMPOUND_RATE * 100, { digits: 0 })}/yr`}
                 />
               </>
             )}
@@ -98,11 +94,10 @@ export default function MoneyLeftOnTable() {
               <MetricCard
                 label="Rürup tax deferral"
                 value={fmtEUR(rurupDeferral)}
-                sublabel={`Tax you could defer by paying ${fmtEUR(rurupLimit)} into a Rürup pension at ${fmtPct(marginalRate, { digits: 0 })}. Payouts are taxed in full later, so the gain is the difference to your rate in retirement; not counted in the totals.`}
+                sublabel={`Up to ${fmtEUR(rurupLimit)} at ${fmtPct(marginalRate, { digits: 0 })} (tax deferred, excluded from totals)`}
               />
             )}
           </MetricGrid>
-        </>
       )}
     </div>
   );

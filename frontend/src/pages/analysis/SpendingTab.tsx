@@ -69,9 +69,8 @@ export default function SpendingTab() {
   return (
     <>
       <p className="mt-5 text-[14px] text-ink-body">
-        Savings rate, long-run spending by category and recurring charges, from your checking and savings accounts with the categories of the{' '}
-        <Link to="/cashflow" className="font-medium text-forest underline underline-offset-2">Cashflow page</Link>, where month-by-month income and spending are shown.
-        Transfers between your own accounts and into investments count as neither income nor spending.
+        Checking and savings accounts, using categories from{' '}
+        <Link to="/cashflow" className="font-medium text-forest underline underline-offset-2">Cashflow</Link> (excludes own-account and investment transfers).
       </p>
       <SectionBoundary><SavingsRate spending={spending} /></SectionBoundary>
       <SectionBoundary><Categories spending={spending} /></SectionBoundary>
@@ -92,7 +91,7 @@ function NoSpending() {
 
 function SavingsRate({ spending }: { spending: LoadState<SpendingData> }) {
   return (
-    <Section title="Savings Rate" subtitle="The share of recorded income left after recorded spending.">
+    <Section title="Savings Rate">
       <Loaded state={spending} lines={3}>
         {d => {
           const months = num(d?.months_analyzed);
@@ -112,8 +111,8 @@ function SavingsRate({ spending }: { spending: LoadState<SpendingData> }) {
               </MetricGrid>
               {unclassified > 0 && (
                 <p className="mt-3 text-[13px] text-ink-muted">
-                  <Money value={d.unclassified_inflow} /> from {plural(unclassified, 'incoming payment', 'incoming payments')} matched no category and is not counted as income: it often is money moved between your own accounts.{' '}
-                  <Link to="/transactions" className="font-medium text-forest underline underline-offset-2">Categorise it</Link> if it is income.
+                  <Money value={d.unclassified_inflow} /> from {plural(unclassified, 'uncategorised inflow', 'uncategorised inflows')} excluded from income.{' '}
+                  <Link to="/transactions" className="font-medium text-forest underline underline-offset-2">Categorise</Link> if applicable.
                 </p>
               )}
             </>
@@ -126,7 +125,7 @@ function SavingsRate({ spending }: { spending: LoadState<SpendingData> }) {
 
 function Categories({ spending }: { spending: LoadState<SpendingData> }) {
   return (
-    <Section title="Spending by Category" subtitle="Average per month from your first to your latest transaction, months without spending included. Largest first.">
+    <Section title="Spending by Category" subtitle="Monthly averages across the full history.">
       <Loaded state={spending} lines={5}>
         {d => {
           const list = arr(d?.categories).filter(c => num(c.total) > 0);
@@ -152,7 +151,7 @@ function Categories({ spending }: { spending: LoadState<SpendingData> }) {
 
 function Subscriptions({ spending }: { spending: LoadState<SpendingData> }) {
   return (
-    <Section title="Detected Subscriptions" subtitle="The same payee charging the same amount at least three times at a regular interval. The yearly cost follows from that interval; charges that have stopped are left out.">
+    <Section title="Detected Subscriptions" subtitle="Active recurring charges (3+ matching payments at a regular interval).">
       <Loaded state={spending} lines={3}>
         {d => {
           const list = arr(d?.subscriptions);

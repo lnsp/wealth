@@ -1,8 +1,30 @@
 # Scalable Capital CSV Import Format
 
+## Generating Exports with `scalable-cli` (`sc`)
+
+The easiest way to export both your Scalable Capital **Broker** and **Overnight Savings (Tagesgeld)** transactions is via the official [`scalable-cli`](https://github.com/ScalableCapital/scalable-cli) and [`scripts/export-scalable.py`](../scripts/export-scalable.py):
+
+```bash
+# Authenticate once (read-only is sufficient)
+sc login --local-read-only
+
+# Export Broker + Overnight Savings CSVs to exports/scalable/
+./scripts/export-scalable.py
+```
+
+Common options:
+- `-o ~/Downloads` — write CSVs to a custom directory (default: `exports/scalable/`)
+- `--only broker` or `--only savings` — export only one account type
+- `--from 2026-01-01` / `--to 2026-12-31` — filter by date range
+- `--include-unsettled` — include `CANCELLED`/`REJECTED`/`PENDING` rows (omitted by default)
+
+Each generated CSV includes the `account` column (`broker` or `savings`) so the Wealth importer verifies it is uploaded to a matching brokerage or savings account.
+
+---
+
 The parser supports two CSV formats from Scalable Capital:
 
-## Format 1: Bookmarklet / API Export (primary)
+## Format 1: CLI / API Export (primary)
 
 **Encoding:** UTF-8 (with or without BOM)
 **Delimiter:** Semicolon (`;`)
